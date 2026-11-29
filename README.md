@@ -31,7 +31,27 @@ Ejecuta el segundo comando en otra terminal. Abre **Habilidades DBT** en DailySy
 
 El endpoint `GET /api/v1/catalogos/dbt` devuelve una lista JSON con `id`, `nombre`, `modulo`, `resumen` y `pasos`. El archivo `app/src/main/assets/catalogo_dbt.json` sirve también como catálogo inicial offline. Conserva los identificadores al editar habilidades, ya que las prácticas guardadas los referencian.
 
-Para usar un servidor accesible desde un teléfono o desde la APK de entrega, configura la URL base HTTPS con la propiedad Gradle `dailysync.dbtBaseUrl`. Por ejemplo, `-Pdailysync.dbtBaseUrl=https://tu-dominio/`. El servidor Node admite `HOST` y `PORT` cuando se ejecuta detrás de un proxy HTTPS. Una compilación `release` sin URL configurada puede consultar el catálogo local.
+La variante `release` lee por defecto el JSON del catálogo publicado en `main` de GitHub. Es el endpoint HTTPS de demostración que permite instalar el APK y actualizar el catálogo desde otro equipo. Para apuntar al backend Node desplegado, configura su URL base con `-Pdailysync.dbtBaseUrl=https://tu-dominio/`. El servidor Node admite `HOST` y `PORT` cuando se ejecuta detrás de un proxy HTTPS.
+
+## APK de entrega para la Evaluación 3
+
+DailySync 1.2 usa el código de versión 3 y el alias de firma `dailysync-release`. Para generar un APK firmado desde Gradle, define `DAILYSYNC_KEYSTORE` con la ruta al archivo PKCS12 y `DAILYSYNC_STORE_PASSWORD` con su credencial de firma. Guarda ambos fuera del repositorio. En el equipo de preparación, la credencial se guarda con la protección de Windows en la carpeta privada `.dailysync/firma` del usuario. La copia en `.dailysync/respaldo-firma` está vinculada al mismo usuario de Windows.
+
+```powershell
+.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleRelease --no-configuration-cache
+```
+
+El APK firmado se genera en `app/build/outputs/apk/release/app-release.apk` cuando las credenciales de entrega están disponibles. Comprueba su certificado con `apksigner verify --verbose --print-certs` e instálalo en un dispositivo limpio. La versión de desarrollo antigua firmada con otro certificado requiere una instalación aparte.
+
+### Verificación de DailySync 1.2
+
+- APK de entrega `DailySync-1.2-release.apk`. SHA-256 `ff6c272bdc7d4836cde6cae7de9f5e9ff647e9542aab1eaef846656f1e8fe792`.
+- Firma APK v2 verificada con `apksigner`. Certificado `CN=DailySync Release, O=Kiber Kot, C=CL`.
+- Instalación limpia en un emulador API 37. Arranque desde el launcher, acceso con cuenta demo y consentimiento verificados.
+- El catálogo descargó sus 16 habilidades por HTTPS. Al desconectar la red, la actualización mostró un error y el catálogo local siguió disponible. Después de reconectar, el reintento recuperó la actualización.
+- El formulario de Ánimo rechazó un envío vacío. Un registro ficticio válido apareció en el historial y siguió allí después de detener y volver a abrir la app. También se abrieron los módulos de Neurodesarrollo y Adicciones.
+- Se solicitó el permiso de notificaciones y se rechazó durante la prueba. La pantalla de configuración siguió operativa.
+- Compilación release y 16 pruebas unitarias aprobadas. Lint registró 0 errores y 55 advertencias.
 
 ## Pruebas unitarias para la Evaluación 3
 

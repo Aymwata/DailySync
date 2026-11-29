@@ -17,6 +17,15 @@ val catalogoDbtUrl = providers.gradleProperty("dailysync.dbtBaseUrl").orNull?.tr
         uri.toASCIIString().trimEnd('/') + "/"
     }
 
+val rutaCatalogoDbt = "api/v1/catalogos/dbt"
+val catalogoDbtPublicado =
+    "https://raw.githubusercontent.com/Aymwata/DailySync/main/app/src/main/assets/catalogo_dbt.json"
+val almacenRelease = providers.environmentVariable("DAILYSYNC_KEYSTORE").orNull
+val contrasenaRelease = providers.environmentVariable("DAILYSYNC_STORE_PASSWORD").orNull
+require(almacenRelease.isNullOrBlank() == contrasenaRelease.isNullOrBlank()) {
+    "Configura DAILYSYNC_KEYSTORE y DAILYSYNC_STORE_PASSWORD juntos."
+}
+
 android {
     namespace = "com.kiberkot.dailysync"
     compileSdk = 35
@@ -26,12 +35,24 @@ android {
         applicationId = "com.kiberkot.dailysync.performance"
         minSdk = 24
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        val urlRelease = catalogoDbtUrl.orEmpty()
-        buildConfigField("String", "DBT_BASE_URL", "\"$urlRelease\"")
+        val endpointRelease = catalogoDbtUrl?.plus(rutaCatalogoDbt) ?: catalogoDbtPublicado
+        buildConfigField("String", "DBT_ENDPOINT", "\"$endpointRelease\"")
+    }
+
+    signingConfigs {
+        if (!almacenRelease.isNullOrBlank()) {
+            create("entrega") {
+                storeFile = file(almacenRelease)
+                storeType = "PKCS12"
+                storePassword = contrasenaRelease
+                keyAlias = "dailysync-release"
+                keyPassword = contrasenaRelease
+            }
+        }
     }
 
     buildTypes {
@@ -40,16 +61,15 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-dev"
             resValue("string", "app_name", "DailySync Dev")
-            val urlDebug = catalogoDbtUrl ?: "http://10.0.2.2:8080/"
-            buildConfigField("String", "DBT_BASE_URL", "\"$urlDebug\"")
+            val endpointDebug = (catalogoDbtUrl ?: "http://10.0.2.2:8080/") + rutaCatalogoDbt
+            buildConfigField("String", "DBT_ENDPOINT", "\"$endpointDebug\"")
         }
         release {
             isDefault = true
             isDebuggable = false
             isMinifyEnabled = true
             isShrinkResources = true
-            // Same local key as the former performance build; supports in-place updates.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("entrega")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "src/main/keepRules/rules.keep"

@@ -5,22 +5,23 @@ import com.google.gson.annotations.SerializedName
 import com.kiberkot.dailysync.BuildConfig
 import com.kiberkot.dailysync.data.local.entities.CatalogoDbtEntity
 import okhttp3.OkHttpClient
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.GET
+import retrofit2.http.Url
 import java.util.concurrent.TimeUnit
 
 internal interface CatalogoDbtApi {
-    @GET("api/v1/catalogos/dbt")
-    suspend fun obtenerCatalogo(): List<HabilidadDbtDto?>
+    @GET
+    suspend fun obtenerCatalogo(@Url endpoint: String): List<HabilidadDbtDto?>
 }
 
 internal object CatalogoDbtRemoto {
     val api: CatalogoDbtApi by lazy {
-        val url = BuildConfig.DBT_BASE_URL
-        check(url.isNotBlank()) { "Falta configurar el servidor del catálogo DBT." }
+        val servidor = BuildConfig.DBT_ENDPOINT.toHttpUrl().newBuilder().encodedPath("/").build()
         Retrofit.Builder()
-            .baseUrl(url)
+            .baseUrl(servidor)
             .client(OkHttpClient.Builder().callTimeout(8, TimeUnit.SECONDS).build())
             .addConverterFactory(GsonConverterFactory.create())
             .build()

@@ -62,7 +62,7 @@ class CatalogoDbtRepositoryTest {
     private fun repositorioConApi(respuesta: suspend () -> List<HabilidadDbtDto?>): CatalogoDbtRepository {
         return CatalogoDbtRepository(dao) {
             object : CatalogoDbtApi {
-                override suspend fun obtenerCatalogo() = respuesta()
+                override suspend fun obtenerCatalogo(endpoint: String) = respuesta()
             }
         }
     }

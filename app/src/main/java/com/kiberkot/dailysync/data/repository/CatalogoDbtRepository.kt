@@ -1,5 +1,6 @@
 package com.kiberkot.dailysync.data.repository
 
+import com.kiberkot.dailysync.BuildConfig
 import com.kiberkot.dailysync.data.local.dao.DailySyncDao
 import com.kiberkot.dailysync.data.remote.CatalogoDbtApi
 import com.kiberkot.dailysync.data.remote.CatalogoDbtRemoto
@@ -16,7 +17,7 @@ class CatalogoDbtRepository internal constructor(
     }
 
     suspend fun actualizarCatalogo() {
-        val catalogo = api().obtenerCatalogo().aCatalogoDbt()
+        val catalogo = api().obtenerCatalogo(BuildConfig.DBT_ENDPOINT).aCatalogoDbt()
         dao.asegurarCatalogoDbt(catalogo)
     }
 }

@@ -32,3 +32,10 @@ local.properties
 
 # Salidas de compilación de todos los módulos
 **/build/
+
+# Firma de entrega local
+*.p12
+*.jks
+*.keystore
+*.dpapi
+keystore.properties
