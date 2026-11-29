@@ -1,0 +1,179 @@
+[
+  {
+    "id": 1,
+    "nombre": "Mente Sabia",
+    "modulo": "Mindfulness / Atención plena",
+    "resumen": "Integra lo que sientes con lo que sabes para orientar una decisión.",
+    "pasos": [
+      "Reconoce la emoción y la reacción que te nace.",
+      "Distingue los hechos de tus interpretaciones.",
+      "Elige una respuesta que considere ambas cosas y lo que te importa."
+    ]
+  },
+  {
+    "id": 5,
+    "nombre": "Observar, describir y participar",
+    "modulo": "Mindfulness / Atención plena",
+    "resumen": "Practica las tres formas de prestar atención al momento presente.",
+    "pasos": [
+      "Observa una sensación, un pensamiento o algo a tu alrededor.",
+      "Descríbelo con palabras concretas, sin agregar interpretaciones.",
+      "Vuelve a la actividad y participa en ella plenamente."
+    ]
+  },
+  {
+    "id": 6,
+    "nombre": "Sin juzgar, una cosa a la vez y con eficacia",
+    "modulo": "Mindfulness / Atención plena",
+    "resumen": "Practica cómo dirigir la atención en una actividad cotidiana.",
+    "pasos": [
+      "Cambia el juicio por una descripción de lo que está pasando.",
+      "Dedica tu atención a una sola cosa y vuelve a ella cuando te distraigas.",
+      "Elige lo que funciona para tu objetivo en esa situación."
+    ]
+  },
+  {
+    "id": 2,
+    "nombre": "STOP",
+    "modulo": "Tolerancia al Malestar",
+    "resumen": "Haz una pausa antes de actuar por impulso.",
+    "pasos": [
+      "Detente antes de actuar o responder.",
+      "Toma distancia y date un momento.",
+      "Observa lo que pasa a tu alrededor y lo que ocurre dentro de ti.",
+      "Retoma la situación con una acción que cuide tu objetivo."
+    ]
+  },
+  {
+    "id": 7,
+    "nombre": "Calmarse con los sentidos",
+    "modulo": "Tolerancia al Malestar",
+    "resumen": "Busca una sensación agradable para atravesar un momento difícil.",
+    "pasos": [
+      "Elige algo que te resulte reconfortante, como una canción o una textura suave.",
+      "Dedica un momento a notar sus detalles.",
+      "Observa cómo te sientes y decide qué necesitas a continuación."
+    ]
+  },
+  {
+    "id": 8,
+    "nombre": "Pros y contras",
+    "modulo": "Tolerancia al Malestar",
+    "resumen": "Compara las consecuencias de seguir un impulso y de resistirlo.",
+    "pasos": [
+      "Escribe qué ganarías y qué te costaría actuar según el impulso.",
+      "Haz lo mismo para la opción de esperar o responder de otra manera.",
+      "Considera lo que pasaría ahora y más adelante."
+    ]
+  },
+  {
+    "id": 9,
+    "nombre": "Aceptación radical",
+    "modulo": "Tolerancia al Malestar",
+    "resumen": "Reconoce un hecho que ya ocurrió o que ahora está fuera de tu control.",
+    "pasos": [
+      "Nombra el hecho concreto que te cuesta aceptar.",
+      "Distingue lo que puedes cambiar de lo que ya es parte de la situación.",
+      "Da un paso que parta de esa realidad y respete tus límites."
+    ]
+  },
+  {
+    "id": 16,
+    "nombre": "TIP",
+    "modulo": "Tolerancia al Malestar",
+    "resumen": "Reconoce cuándo el cuerpo está muy activado y recurre a una técnica de regulación corporal que ya practicaste.",
+    "pasos": [
+      "Identifica señales como tensión, respiración rápida o inquietud.",
+      "Elige una técnica de TIP que ya conozcas, como la respiración pausada.",
+      "Observa si cambió la activación y decide cómo seguir."
+    ]
+  },
+  {
+    "id": 4,
+    "nombre": "Acción Opuesta",
+    "modulo": "Regulación Emocional",
+    "resumen": "Prueba una acción distinta cuando seguir el impulso emocional no te ayuda.",
+    "pasos": [
+      "Identifica la emoción y la conducta que te nace.",
+      "Revisa los hechos y si actuar según ese impulso sería eficaz.",
+      "Si la emoción no encaja con los hechos o seguir el impulso no ayuda, elige y practica una conducta opuesta que sea segura."
+    ]
+  },
+  {
+    "id": 10,
+    "nombre": "Comprobar los hechos",
+    "modulo": "Regulación Emocional",
+    "resumen": "Revisa si tu interpretación de lo ocurrido encaja con la evidencia.",
+    "pasos": [
+      "Describe lo que ocurrió como lo registraría una cámara.",
+      "Anota qué estás dando por supuesto y considera otras explicaciones.",
+      "Revisa si tu emoción y su intensidad encajan con los hechos."
+    ]
+  },
+  {
+    "id": 11,
+    "nombre": "Resolver problemas",
+    "modulo": "Regulación Emocional",
+    "resumen": "Actúa sobre una situación que sí puedes cambiar.",
+    "pasos": [
+      "Define el problema y el resultado concreto que buscas.",
+      "Piensa en varias opciones y elige una que puedas intentar.",
+      "Da un primer paso y revisa qué ocurrió."
+    ]
+  },
+  {
+    "id": 12,
+    "nombre": "Prepararse de antemano (COPE Ahead)",
+    "modulo": "Regulación Emocional",
+    "resumen": "Ensaya cómo responderás a una situación difícil que prevés.",
+    "pasos": [
+      "Describe la situación e identifica qué emociones o impulsos podrían aparecer.",
+      "Elige qué habilidad usarías en ese momento.",
+      "Imagina cómo la pondrías en práctica, paso a paso."
+    ]
+  },
+  {
+    "id": 13,
+    "nombre": "Cuidar el cuerpo (PLEASE)",
+    "modulo": "Regulación Emocional",
+    "resumen": "Identifica hábitos cotidianos que pueden influir en tu vulnerabilidad emocional.",
+    "pasos": [
+      "Revisa cómo están tu descanso, alimentación, actividad física y cuidado de la salud.",
+      "Observa si el consumo de sustancias está afectando cómo te sientes.",
+      "Elige un aspecto que puedas atender hoy con un paso realista."
+    ]
+  },
+  {
+    "id": 3,
+    "nombre": "DEAR MAN",
+    "modulo": "Efectividad Interpersonal",
+    "resumen": "Prepara una petición o un límite con claridad.",
+    "pasos": [
+      "Describe los hechos y expresa cómo te afectan.",
+      "Di claramente lo que pides o el límite que quieres poner, y explica qué facilitaría un acuerdo.",
+      "Mantén el foco, habla con seguridad y negocia si hay espacio para alternativas."
+    ]
+  },
+  {
+    "id": 14,
+    "nombre": "GIVE",
+    "modulo": "Efectividad Interpersonal",
+    "resumen": "Cuida la relación mientras conversas sobre algo importante.",
+    "pasos": [
+      "Habla con amabilidad y escucha con interés.",
+      "Reconoce la parte comprensible de la perspectiva de la otra persona.",
+      "Usa un tono accesible que encaje con la conversación."
+    ]
+  },
+  {
+    "id": 15,
+    "nombre": "FAST",
+    "modulo": "Efectividad Interpersonal",
+    "resumen": "Cuida el respeto por ti al pedir algo o poner un límite.",
+    "pasos": [
+      "Sé justo contigo y con la otra persona.",
+      "Discúlpate cuando corresponda, sin disculparte por tener necesidades.",
+      "Actúa de acuerdo con tus valores y habla con honestidad."
+    ]
+  }
+]

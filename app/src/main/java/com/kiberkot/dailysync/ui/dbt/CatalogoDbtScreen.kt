@@ -20,13 +20,34 @@ import com.kiberkot.dailysync.ui.theme.DailySyncBrand as Brand
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CatalogoDbtScreen(state: DbtUiState, onSeleccionarModulo: (String?) -> Unit,
-    onVerHabilidad: (Int) -> Unit, onReintentar: () -> Unit, onVolver: () -> Unit) {
+    onVerHabilidad: (Int) -> Unit, onReintentar: () -> Unit, onActualizar: () -> Unit,
+    onVolver: () -> Unit) {
     DbtPagina("Catálogo", onVolver) {
         item {
             DbtTarjeta(color = DbtLavender) {
                 Text("Elige una habilidad", style = textoDbt(25, FontWeight.Bold))
                 Text("Explora, elige y registra cómo te fue.", style = textoDbt(14), color = Brand.Muted)
-                Text("${state.catalogo.size} habilidades a tu alcance", style = textoDbt(12, FontWeight.Medium), color = DbtPurple)
+                Text("${state.catalogo.size} habilidades disponibles", style = textoDbt(12, FontWeight.Medium), color = DbtPurple)
+                when {
+                    state.actualizando -> {
+                        LinearProgressIndicator(Modifier.fillMaxWidth(), color = Brand.Teal)
+                        Text("Cargando el catálogo del servidor…", style = textoDbt(14), color = Brand.Muted)
+                    }
+                    state.errorRemoto != null -> {
+                        DbtMensajeError(state.errorRemoto)
+                        if (state.catalogo.isNotEmpty()) {
+                            Text("Puedes consultar las habilidades guardadas en este dispositivo.",
+                                style = textoDbt(14), color = Brand.Muted)
+                        }
+                        TextButton(onClick = onActualizar) { Text("Reintentar actualización") }
+                    }
+                    else -> {
+                        if (state.actualizado) {
+                            Text("Catálogo actualizado desde el servidor.", style = textoDbt(14), color = Brand.Muted)
+                        }
+                        TextButton(onClick = onActualizar) { Text("Actualizar catálogo") }
+                    }
+                }
             }
         }
         item {

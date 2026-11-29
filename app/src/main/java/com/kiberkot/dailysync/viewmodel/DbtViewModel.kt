@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kiberkot.dailysync.data.local.AppDatabase
 import com.kiberkot.dailysync.data.local.dao.DailySyncDao
+import com.kiberkot.dailysync.data.repository.CatalogoDbtRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,7 +18,10 @@ data class DbtUiState(
     val catalogo: List<HabilidadDbt> = emptyList(),
     val moduloSeleccionado: String? = null,
     val cargando: Boolean = true,
-    val error: String? = null
+    val error: String? = null,
+    val actualizando: Boolean = false,
+    val errorRemoto: String? = null,
+    val actualizado: Boolean = false
 ) {
     val modulosDisponibles: List<String>
         get() = catalogo
@@ -33,13 +37,15 @@ data class DbtUiState(
 
 class DbtViewModel @JvmOverloads constructor(
     application: Application,
-    private val dao: DailySyncDao = AppDatabase.getDatabase(application).dailySyncDao()
+    dao: DailySyncDao = AppDatabase.getDatabase(application).dailySyncDao(),
+    private val repositorio: CatalogoDbtRepository = CatalogoDbtRepository(dao)
 ) : AndroidViewModel(application) {
 
     private val _uiState = MutableStateFlow(DbtUiState())
     val uiState = _uiState.asStateFlow()
 
     private var observacionCatalogo: Job? = null
+    private var cargaRemotaIniciada = false
 
     init {
         cargarCatalogo()
@@ -57,12 +63,8 @@ class DbtViewModel @JvmOverloads constructor(
 
         observacionCatalogo = viewModelScope.launch {
             try {
-                dao.obtenerCatalogoDbt()
-                    .collect { entidades ->
-                        val habilidades = entidades.map {
-                            HabilidadDbt(it.idHabilidad, it.nombreHabilidad,
-                                it.moduloDbt, it.contenidoPsicoeducativo)
-                        }
+                repositorio.observarCatalogo()
+                    .collect { habilidades ->
                         _uiState.update {
                             it.copy(
                                 catalogo = habilidades,
@@ -78,6 +80,28 @@ class DbtViewModel @JvmOverloads constructor(
                         cargando = false,
                         error = "No se pudo cargar el catálogo DBT."
                     )
+                }
+            }
+        }
+    }
+
+    fun cargarCatalogoRemotoAlEntrar() {
+        if (!cargaRemotaIniciada) actualizarCatalogo()
+    }
+
+    fun actualizarCatalogo() {
+        if (_uiState.value.actualizando) return
+        cargaRemotaIniciada = true
+        _uiState.update { it.copy(actualizando = true, errorRemoto = null, actualizado = false) }
+        viewModelScope.launch {
+            try {
+                repositorio.actualizarCatalogo()
+                _uiState.update { it.copy(actualizando = false, actualizado = true) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(actualizando = false, errorRemoto = "No se pudo actualizar el catálogo desde el servidor.")
                 }
             }
         }

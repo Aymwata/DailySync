@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -398,12 +399,14 @@ private fun NavegacionSesion(usuarioId: String, onCerrarSesion: () -> Unit,
 
         composable(Destinos.DBT_CATALOGO) { entrada ->
             val dbtViewModel: DbtViewModel = viewModel()
-            val state by dbtViewModel.uiState.collectAsState()
+            val state by dbtViewModel.uiState.collectAsStateWithLifecycle()
+            LaunchedEffect(dbtViewModel) { dbtViewModel.cargarCatalogoRemotoAlEntrar() }
             CatalogoDbtScreen(
                 state = state,
                 onSeleccionarModulo = dbtViewModel::seleccionarModulo,
                 onVerHabilidad = { navController.navegarDesde(entrada, Destinos.crearRutaHabilidadDbt(it)) },
                 onReintentar = dbtViewModel::cargarCatalogo,
+                onActualizar = dbtViewModel::actualizarCatalogo,
                 onVolver = { navController.volverDesde(entrada) }
             )
         }
@@ -413,7 +416,7 @@ private fun NavegacionSesion(usuarioId: String, onCerrarSesion: () -> Unit,
             arguments = listOf(navArgument("habilidadId") { type = NavType.IntType })
         ) { entrada ->
             val dbtViewModel: DbtViewModel = viewModel()
-            val state by dbtViewModel.uiState.collectAsState()
+            val state by dbtViewModel.uiState.collectAsStateWithLifecycle()
             DetalleHabilidadDbtScreen(
                 state = state,
                 habilidadId = entrada.arguments!!.getInt("habilidadId"),

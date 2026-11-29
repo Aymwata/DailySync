@@ -7,7 +7,10 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.google.gson.Gson
 import com.kiberkot.dailysync.data.local.dao.DailySyncDao
+import com.kiberkot.dailysync.data.remote.HabilidadDbtDto
+import com.kiberkot.dailysync.data.remote.aCatalogoDbt
 
 // --- IMPORTS EXPLÍCITOS DE ENTIDADES ---
 import com.kiberkot.dailysync.data.local.entities.UsuarioPruebaEntity
@@ -92,22 +95,27 @@ abstract class AppDatabase : RoomDatabase() {
 
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
-                val instance = Room.databaseBuilder(
+                INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
                     "dailysync_offline_db"
                 )
                     .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
-                    .addCallback(PrepopulateCallback())
+                    .addCallback(PrepopulateCallback(context.applicationContext))
                     .build()
-                INSTANCE = instance
-                instance
+                    .also { INSTANCE = it }
             }
         }
     }
 
     // Se ejecuta antes de entregar la base abierta al DAO: no hay cargas en paralelo.
-    internal class PrepopulateCallback : RoomDatabase.Callback() {
+    internal class PrepopulateCallback(context: Context) : RoomDatabase.Callback() {
+        private val catalogoDbtInicial by lazy {
+            context.assets.open("catalogo_dbt.json").bufferedReader(Charsets.UTF_8).use { reader ->
+                Gson().fromJson(reader, Array<HabilidadDbtDto>::class.java).toList().aCatalogoDbt()
+            }
+        }
+
         override fun onOpen(db: SupportSQLiteDatabase) {
             super.onOpen(db)
             db.beginTransaction()
@@ -143,12 +151,13 @@ abstract class AppDatabase : RoomDatabase() {
                     ContentValues().apply { put("nombre_categoria", categoria.nombreCategoria) })
             }
             catalogoDbtInicial.forEach { habilidad ->
-                actualizarCatalogo(db, "CATALOGO_DBT", "id_habilidad", habilidad.idHabilidad,
-                    ContentValues().apply {
-                        put("nombre_habilidad", habilidad.nombreHabilidad)
-                        put("modulo_dbt", habilidad.moduloDbt)
-                        put("contenido_psicoeducativo", habilidad.contenidoPsicoeducativo)
-                    })
+                // La semilla completa las filas ausentes y conserva las actualizaciones remotas.
+                db.insert("CATALOGO_DBT", SQLiteDatabase.CONFLICT_IGNORE, ContentValues().apply {
+                    put("id_habilidad", habilidad.idHabilidad)
+                    put("nombre_habilidad", habilidad.nombreHabilidad)
+                    put("modulo_dbt", habilidad.moduloDbt)
+                    put("contenido_psicoeducativo", habilidad.contenidoPsicoeducativo)
+                })
             }
             catalogoNeuroInicial.forEach { estrategia ->
                 actualizarCatalogo(db, "CATALOGO_NEURO", "id_estrategia", estrategia.idEstrategia,
