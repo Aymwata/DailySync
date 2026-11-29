@@ -54,7 +54,7 @@ fun DetalleHabilidadDbtScreen(state: DbtUiState, habilidadId: Int, onRegistrarPr
                 item {
                     Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("Al registrar", style = textoDbt(15, FontWeight.SemiBold), color = guia.acento)
-                        Text("Cuenta la situación y valora la intensidad y cuánto te ayudó.", style = textoDbt(14), color = Brand.Muted)
+                        Text("Cuenta en qué situación usaste la habilidad y cuánto te ayudó.", style = textoDbt(14), color = Brand.Muted)
                     }
                 }
             }

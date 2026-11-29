@@ -291,7 +291,7 @@ fun AdiccionScreen(
                         border = BorderStroke(1.dp, Brand.Border)
                     ) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("¿Qué factor o situación disparó la urgencia?", style = textoAdiccion(13), color = Brand.Muted)
+                            Text("¿Qué estaba pasando cuando apareció el impulso?", style = textoAdiccion(13), color = Brand.Muted)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 com.kiberkot.dailysync.viewmodel.DESENCADENANTES_ADICCION.forEach { opcion ->
                                     FilterChip(selected = if (opcion == "Otro (especificar)") state.otroDesencadenante
@@ -324,7 +324,7 @@ fun AdiccionScreen(
             }
             item(key = "seccion_3") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PasoAdiccion("3", "Elige una acción protectora")
+                    PasoAdiccion("3", "¿Qué hiciste frente al impulso?")
                     Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         state.catalogoAcciones.forEach { acc ->
                             OpcionAccionAdiccion(
@@ -346,7 +346,7 @@ fun AdiccionScreen(
             }
             item(key = "seccion_4") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PasoAdiccion("4", "Cumplimiento de objetivo")
+                    PasoAdiccion("4", "Tu objetivo")
                     Surface(
                         shape = RoundedCornerShape(24.dp),
                         color = Color.White,
@@ -355,7 +355,7 @@ fun AdiccionScreen(
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text("Objetivo de prueba de tu perfil", style = textoAdiccion(13), color = Brand.Muted)
                             Text(state.objetivoPersonal, style = textoAdiccion(15, FontWeight.SemiBold), color = Brand.Ink)
-                            Text("¿Cómo estuvo hoy?", style = textoAdiccion(13), color = Brand.Muted)
+                            Text("¿En qué medida cumpliste tu objetivo hoy?", style = textoAdiccion(13), color = Brand.Muted)
                             Column(
                                 Modifier.fillMaxWidth().selectableGroup(),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)

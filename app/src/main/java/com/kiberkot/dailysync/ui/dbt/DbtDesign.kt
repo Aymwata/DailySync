@@ -42,31 +42,32 @@ internal data class GuiaDbt(
     @DrawableRes val icono: Int
 )
 
-// Texto de presentación breve: los identificadores y los registros del catálogo se conservan.
-private val guiasDbt = mapOf(
-    1 to GuiaDbt("Atención plena", "Decide teniendo en cuenta lo que sientes y los hechos.",
-        listOf("Reconoce tu emoción y el impulso que aparece.", "Separa los hechos de tus suposiciones.",
-            "Elige una respuesta que cuide tus necesidades y tus objetivos."),
-        Color(0xFFEAF5EF), Color(0xFF467560), R.drawable.ic_dbt_wise),
-    2 to GuiaDbt("Tolerancia al malestar", "Haz una pausa antes de actuar por impulso.",
-        listOf("S · Detente antes de responder.", "T · Toma distancia y respira.",
-            "O · Observa lo que pasa, piensas y sientes.", "P · Procede con atención a tu objetivo."),
-        Color(0xFFFBEEE7), Color(0xFF9D614B), R.drawable.ic_dbt_stop),
-    3 to GuiaDbt("Relaciones", "Pide lo que necesitas o di que no con claridad y respeto.",
-        listOf("Describe los hechos y expresa cómo te afectan.",
-            "Pide lo que necesitas o marca un límite. Explica el beneficio de un acuerdo.",
-            "Mantén el foco y un tono seguro. Negocia alternativas."),
-        Color(0xFFEBF3FB), Color(0xFF4B7098), R.drawable.ic_dbt_dear),
-    4 to GuiaDbt("Regulación emocional", "Elige otra acción cuando seguir el impulso no te ayuda.",
-        listOf("Identifica la emoción y lo que te impulsa a hacer.",
-            "Revisa los hechos y comprueba que la situación es segura.",
-            "Si el impulso no te ayuda, prueba una acción opuesta, pequeña y concreta."),
-        DbtLavender, DbtPurple, R.drawable.ic_dbt_opposite)
+private data class EstiloModuloDbt(
+    val nombre: String,
+    val fondo: Color,
+    val acento: Color,
+    @DrawableRes val icono: Int
 )
 
-internal fun guiaDbt(habilidad: HabilidadDbt): GuiaDbt = guiasDbt[habilidad.id]
-    ?: GuiaDbt(habilidad.modulo, habilidad.contenido.substringBefore("\n\n"), emptyList(),
-        DbtLavender, DbtPurple, R.drawable.ic_module_dbt)
+private val estilosModuloDbt = mapOf(
+    "Mindfulness / Atención plena" to EstiloModuloDbt("Atención plena", Color(0xFFEAF5EF),
+        Color(0xFF467560), R.drawable.ic_dbt_wise),
+    "Tolerancia al Malestar" to EstiloModuloDbt("Tolerancia al malestar", Color(0xFFFBEEE7),
+        Color(0xFF9D614B), R.drawable.ic_dbt_stop),
+    "Efectividad Interpersonal" to EstiloModuloDbt("Efectividad interpersonal", Color(0xFFEBF3FB),
+        Color(0xFF4B7098), R.drawable.ic_dbt_dear),
+    "Regulación Emocional" to EstiloModuloDbt("Regulación emocional", DbtLavender,
+        DbtPurple, R.drawable.ic_dbt_opposite)
+)
+
+internal fun guiaDbt(habilidad: HabilidadDbt): GuiaDbt {
+    val estilo = estilosModuloDbt[habilidad.modulo]
+        ?: EstiloModuloDbt(habilidad.modulo, DbtLavender, DbtPurple, R.drawable.ic_module_dbt)
+    val parrafos = habilidad.contenido.split("\n\n")
+    val pasos = parrafos.drop(1).dropWhile { it == "Para practicar:" }
+    return GuiaDbt(estilo.nombre, parrafos.first(), pasos,
+        estilo.fondo, estilo.acento, estilo.icono)
+}
 
 internal fun textoDbt(size: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(
     fontFamily = Brand.Font, fontSize = size.sp, lineHeight = (size * 1.4f).sp,

@@ -14,6 +14,8 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 import com.kiberkot.dailysync.model.FormularioDbt
+import com.kiberkot.dailysync.model.DBT_SIN_INTENSIDAD
+import com.kiberkot.dailysync.model.DBT_UTILIDAD_POR_DETERMINAR
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
@@ -68,7 +70,7 @@ class RegistroDbtViewModel @JvmOverloads constructor(
                         }
                         _uiState.update { actual ->
                             val formulario = if (registroId != null && registro == null) FormularioDbt() else if (formularioInicializado) actual.formulario else {
-                                registro?.let { FormularioDbt(it.habilidadId, it.situacion, if (it.versionEscala == 1) -1 else it.intensidad, it.utilidad) }
+                                registro?.let { FormularioDbt(it.habilidadId, it.situacion, it.utilidad) }
                                     ?: FormularioDbt(habilidadId = habilidadId)
                             }
                             actual.copy(catalogo = catalogo, registro = registro, formulario = formulario,
@@ -95,11 +97,8 @@ class RegistroDbtViewModel @JvmOverloads constructor(
         if (formulario.situacion.trim().length !in 3..250) {
             put("situacion", "Escribe entre 3 y 250 caracteres.")
         }
-        if (formulario.intensidad !in 0..4) {
-            put("intensidad", "Selecciona una intensidad de 0 a 4.")
-        }
-        if (formulario.utilidad !in 1..5) {
-            put("utilidad", "La utilidad debe estar entre 1 y 5.")
+        if (formulario.utilidad !in DBT_UTILIDAD_POR_DETERMINAR..5) {
+            put("utilidad", "Indica si la habilidad te ayudó o elige «Aún no lo sé».")
         }
     }
 
@@ -116,7 +115,6 @@ class RegistroDbtViewModel @JvmOverloads constructor(
 
     fun seleccionarHabilidad(id: Int) = cambiar { it.copy(habilidadId = id) }
     fun cambiarSituacion(valor: String) = cambiar { it.copy(situacion = valor) }
-    fun cambiarIntensidad(valor: Int) = cambiar { it.copy(intensidad = valor) }
     fun cambiarUtilidad(valor: Int) = cambiar { it.copy(utilidad = valor) }
 
     fun guardar(onExito: (String) -> Unit) {
@@ -142,7 +140,7 @@ class RegistroDbtViewModel @JvmOverloads constructor(
             val habilidadId = requireNotNull(formulario.habilidadId)
             val id = if (registroId != null) {
                 check(dao.actualizarPracticaDbt(registroId, usuarioId, habilidadId,
-                    formulario.situacion.trim(), formulario.intensidad, formulario.utilidad) == 1) {
+                    formulario.situacion.trim(), formulario.utilidad) == 1) {
                     "El registro ya no está disponible."
                 }
                 registroId
@@ -154,7 +152,7 @@ class RegistroDbtViewModel @JvmOverloads constructor(
                     idHabilidad = habilidadId,
                     fechaHora = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.ROOT).format(Date()),
                     situacionAsociada = formulario.situacion.trim(),
-                    nivelIntensidad = formulario.intensidad,
+                    nivelIntensidad = DBT_SIN_INTENSIDAD,
                     utilidadPercibida = formulario.utilidad,
                     pendienteSync = true
                 ))

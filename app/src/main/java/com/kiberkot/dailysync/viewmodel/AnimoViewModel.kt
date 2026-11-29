@@ -89,7 +89,9 @@ class AnimoViewModel @JvmOverloads constructor(
                             nivelIntensidad = if (entidad.versionEscala == 1) -1f else entidad.nivelIntensidad.toFloat(), contexto = entidad.contexto,
                             notaOpcional = entidad.notaOpcional.orEmpty(), fechaHoraOriginal = entidad.fechaHora
                         ) else actual
-                        base.copy(categorias = categorias, historial = listOfNotNull(modelo), cargando = false,
+                        val orden = AppDatabase.catalogoAnimoInicial.map { it.idCategoria }
+                        val categoriasActivas = categorias.associateBy { it.id }.let { porId -> orden.mapNotNull(porId::get) }
+                        base.copy(categorias = categoriasActivas, historial = listOfNotNull(modelo), cargando = false,
                             noDisponible = registroId != null && entidad == null, cargaFallida = false,
                             error = if (registroId != null && entidad == null) "No se encontró el registro solicitado." else actual.error)
                     }

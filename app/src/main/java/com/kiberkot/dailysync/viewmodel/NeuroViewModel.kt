@@ -9,6 +9,8 @@ import com.kiberkot.dailysync.data.local.AppDatabase
 import com.kiberkot.dailysync.data.local.entities.CatalogoNeuroEntity
 import com.kiberkot.dailysync.data.local.entities.RegistroNeuroEntity
 import com.kiberkot.dailysync.data.local.dao.DailySyncDao
+import com.kiberkot.dailysync.model.NEURO_SIN_ESTRATEGIA
+import com.kiberkot.dailysync.model.NEURO_UTILIDAD_NO_APLICA
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
@@ -24,9 +26,9 @@ data class NeuroUiState(
     val editando: Boolean = false,
     val idEstrategiaSeleccionada: Int? = null,
     val tipoActividad: String = "",
-    val nivelSobrecarga: Int = 2,
+    val nivelSobrecarga: Int = -1,
     val contexto: String = "",
-    val resultadoPercibido: Int = 3,
+    val resultadoPercibido: Int = -1,
     val fechaHora: String = "",
     val errorMsg: String? = null,
     val isLoading: Boolean = true,
@@ -34,7 +36,10 @@ data class NeuroUiState(
     val cargaFallida: Boolean = false,
     val noDisponible: Boolean = false,
     val guardadoExitoso: Boolean = false
-)
+) {
+    val usoEstrategia: Boolean
+        get() = idEstrategiaSeleccionada != null && idEstrategiaSeleccionada != NEURO_SIN_ESTRATEGIA
+}
 
 class NeuroViewModel @JvmOverloads constructor(
     application: Application,
@@ -65,7 +70,7 @@ class NeuroViewModel @JvmOverloads constructor(
                                 versionEscala = registro.versionEscala, editado = registro.editado,
                                 nivelSobrecarga = if (!soloLectura && registro.versionEscala == 1) -1 else registro.nivelSobrecarga,
                                 idEstrategiaSeleccionada = registro.idEstrategia, contexto = registro.contexto,
-                                resultadoPercibido = registro.resultadoPercibido,
+                                resultadoPercibido = registro.resultadoPercibido.takeIf { it in 1..5 } ?: -1,
                                 fechaHora = registro.fechaHora
                             ) else actual
                             if (registroId != null && registro == null) {
@@ -88,11 +93,16 @@ class NeuroViewModel @JvmOverloads constructor(
     }
 
     fun cambiarNivelSobrecarga(valor: Int) {
-        _uiState.update { if (it.isLoading || it.guardando || it.guardadoExitoso || it.cargaFallida || it.noDisponible) it else it.copy(nivelSobrecarga = valor) }
+        _uiState.update { if (it.isLoading || it.guardando || it.guardadoExitoso || it.cargaFallida || it.noDisponible) it else it.copy(nivelSobrecarga = valor, errorMsg = null) }
     }
 
     fun seleccionarEstrategia(id: Int) {
-        _uiState.update { if (it.isLoading || it.guardando || it.guardadoExitoso || it.cargaFallida || it.noDisponible) it else it.copy(idEstrategiaSeleccionada = id, errorMsg = null) }
+        _uiState.update {
+            if (it.isLoading || it.guardando || it.guardadoExitoso || it.cargaFallida || it.noDisponible) it
+            else it.copy(idEstrategiaSeleccionada = id,
+                resultadoPercibido = if (id == it.idEstrategiaSeleccionada) it.resultadoPercibido else -1,
+                errorMsg = null)
+        }
     }
 
     fun cambiarContexto(valor: String) {
@@ -100,7 +110,7 @@ class NeuroViewModel @JvmOverloads constructor(
     }
 
     fun cambiarResultadoPercibido(valor: Int) {
-        _uiState.update { if (it.isLoading || it.guardando || it.guardadoExitoso || it.cargaFallida || it.noDisponible) it else it.copy(resultadoPercibido = valor) }
+        _uiState.update { if (it.isLoading || it.guardando || it.guardadoExitoso || it.cargaFallida || it.noDisponible) it else it.copy(resultadoPercibido = valor, errorMsg = null) }
     }
 
     fun guardarRegistro(usuarioId: String) {
@@ -108,8 +118,9 @@ class NeuroViewModel @JvmOverloads constructor(
         val clave = claveCarga ?: return
         if (usuarioId != clave.first || state.isLoading || state.guardando || state.guardadoExitoso || state.noDisponible || state.cargaFallida) return
         val error = if (state.tipoActividad.trim().isEmpty()) "Especifica el tipo de actividad o rutina."
-            else if (state.idEstrategiaSeleccionada !in state.catalogoEstrategias.map { it.idEstrategia }) "Selecciona una estrategia del catálogo."
-            else if (state.nivelSobrecarga !in 0..4 || state.resultadoPercibido !in 1..5) "Selecciona una sobrecarga de 0 a 4 y un resultado de 1 a 5."
+            else if (state.nivelSobrecarga !in 0..4) "Indica cuánta sobrecarga sentiste, de 0 a 4."
+            else if (state.catalogoEstrategias.none { it.idEstrategia == state.idEstrategiaSeleccionada }) "Indica qué estrategia usaste o selecciona «No usé una estrategia»."
+            else if (state.usoEstrategia && state.resultadoPercibido !in 1..5) "Indica qué tan útil fue la estrategia, de 1 a 5."
             else null
         if (error != null) {
             _uiState.update { it.copy(errorMsg = error) }
@@ -120,14 +131,15 @@ class NeuroViewModel @JvmOverloads constructor(
             try {
                 check(dao.obtenerUsuario(usuarioId) != null)
                 val id = clave.second
+                val resultado = if (state.usoEstrategia) state.resultadoPercibido else NEURO_UTILIDAD_NO_APLICA
                 if (id != null) {
-                    check(dao.actualizarNeuroDelUsuario(id, usuarioId, requireNotNull(state.idEstrategiaSeleccionada), state.tipoActividad.trim(), state.nivelSobrecarga, state.contexto.trim(), state.resultadoPercibido) == 1)
+                    check(dao.actualizarNeuroDelUsuario(id, usuarioId, requireNotNull(state.idEstrategiaSeleccionada), state.tipoActividad.trim(), state.nivelSobrecarga, state.contexto.trim(), resultado) == 1)
                 } else {
                     val fecha = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.ROOT).format(Date())
                     dao.insertarRegistroNeuro(RegistroNeuroEntity(idRegistro = UUID.randomUUID().toString(), idUsuario = usuarioId,
                         idEstrategia = requireNotNull(state.idEstrategiaSeleccionada), fechaHora = fecha,
                         tipoActividad = state.tipoActividad.trim(), nivelSobrecarga = state.nivelSobrecarga,
-                        contexto = state.contexto.trim(), resultadoPercibido = state.resultadoPercibido))
+                        contexto = state.contexto.trim(), resultadoPercibido = resultado))
                 }
             } catch (e: CancellationException) { throw e
             } catch (e: Exception) {

@@ -12,6 +12,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kiberkot.dailysync.R
+import com.kiberkot.dailysync.model.DBT_UTILIDAD_POR_DETERMINAR
 import com.kiberkot.dailysync.viewmodel.RegistroDbtUiState
 import com.kiberkot.dailysync.ui.theme.DailySyncBrand as Brand
 
@@ -51,10 +52,15 @@ fun DetalleRegistroDbtScreen(
                         Text(registro.situacion.ifBlank { "Sin contexto añadido" }, style = textoDbt(16), color = Brand.Muted)
                     }
                 }
-                item { DbtValorRegistrado("Intensidad de la emoción", registro.intensidad,
+                if (registro.intensidad >= 0) item { DbtValorRegistrado("Intensidad de la emoción", registro.intensidad,
                     Color(0xFFFAEEE5), Color(0xFF95613F), "Sin síntomas", "Severa", registro.versionEscala) }
-                item { DbtValorRegistrado("Cuánto te ayudó", registro.utilidad,
-                    Color(0xFFEAF5EF), Color(0xFF467560), "Poco útil", "Muy útil") }
+                item {
+                    if (registro.utilidad == DBT_UTILIDAD_POR_DETERMINAR) DbtTarjeta {
+                        Text("Cuánto te ayudó", style = textoDbt(16, FontWeight.SemiBold))
+                        Text("Aún no lo sé", style = textoDbt(16), color = Brand.Muted)
+                    } else DbtValorRegistrado("Cuánto te ayudó", registro.utilidad,
+                        Color(0xFFEAF5EF), Color(0xFF467560), "Poco útil", "Muy útil")
+                }
             }
         }
     }

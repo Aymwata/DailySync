@@ -158,22 +158,20 @@ fun RegistroAnimoScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(if (editando) "Revisa cómo te sentías" else "¿Cómo te sientes hoy?",
                         style = textoAnimo(25, FontWeight.Bold), color = Brand.Ink)
-                    Text(if (editando) "Puedes ajustar tu registro con calma." else "Elige lo que más se acerca a este momento.",
+                    Text("Elige la emoción o el estado que mejor describa ese momento.",
                         style = textoAnimo(14), color = Brand.Muted)
                 }
             }
             item(key = "seccion_1") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PasoAnimo("1", "Elige tu estado")
+                    PasoAnimo("1", "Emoción o estado de ánimo")
                     Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        state.categorias.chunked(2).forEach { fila ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                fila.forEach { categoria ->
-                                    OpcionAnimo(categoria, state.categoriaSeleccionada?.id == categoria.id,
-                                        !state.guardando, { onSeleccionarCategoria(categoria) }, Modifier.weight(1f))
-                                }
-                            }
-                        }
+                        FilasDeEmociones(state.categorias, state.categoriaSeleccionada?.id, !state.guardando, onSeleccionarCategoria)
+                    }
+                    val seleccionada = state.categoriaSeleccionada
+                    if (seleccionada != null && state.categorias.none { it.id == seleccionada.id }) {
+                        Text("Emoción del registro original · ${seleccionada.nombre}",
+                            style = textoAnimo(13), color = Brand.Muted)
                     }
                     state.errorCategoria?.let { ErrorAnimo(it) }
                 }
@@ -186,9 +184,10 @@ fun RegistroAnimoScreen(
                     Surface(shape = RoundedCornerShape(24.dp), color = Color.White,
                         border = BorderStroke(1.dp, Brand.Border)) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
-                                Text("¿Cuánto lo sientes?", style = textoAnimo(14, FontWeight.Medium), color = Brand.Ink)
+                                Text("¿Con qué intensidad lo sentiste?", style = textoAnimo(14, FontWeight.Medium),
+                                    color = Brand.Ink, modifier = Modifier.weight(1f))
                                 Text(descripcionIntensidad(state.nivelIntensidad.toInt()), style = textoAnimo(12, FontWeight.SemiBold),
                                     color = AnimoAccent)
                             }
@@ -231,7 +230,7 @@ fun RegistroAnimoScreen(
                                     modifier = Modifier.clearAndSetSemantics {})
                                 Text("Obligatorio", style = textoAnimo(12), color = Brand.Muted)
                             }
-                            Text("¿Qué estaba pasando?", style = textoAnimo(13), color = Brand.Muted)
+                            Text("¿En qué situación te sentiste así?", style = textoAnimo(13), color = Brand.Muted)
                             CampoAnimo(state.contexto, onCambioContexto, "Ej. Terminando una tarea en casa",
                                 "Contexto", "animo_contexto", !state.guardando, state.errorContexto,
                                 KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
@@ -273,6 +272,23 @@ private fun PasoAnimo(numero: String, titulo: String) {
             }
         }
         Text(titulo, style = textoAnimo(17, FontWeight.SemiBold), color = Brand.Ink)
+    }
+}
+
+@Composable
+private fun FilasDeEmociones(
+    categorias: List<CategoriaAnimo>,
+    seleccionadaId: Int?,
+    habilitado: Boolean,
+    onSeleccionar: (CategoriaAnimo) -> Unit
+) {
+    categorias.chunked(2).forEach { fila ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            fila.forEach { categoria ->
+                OpcionAnimo(categoria, seleccionadaId == categoria.id, habilitado,
+                    { onSeleccionar(categoria) }, Modifier.weight(1f))
+            }
+        }
     }
 }
 

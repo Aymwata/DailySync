@@ -23,7 +23,6 @@ data class DbtUiState(
         get() = catalogo
             .map { it.modulo }
             .distinct()
-            .sorted()
 
     val habilidadesVisibles: List<HabilidadDbt>
         get() = catalogo.filter { habilidad ->

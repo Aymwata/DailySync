@@ -336,7 +336,7 @@ private fun TarjetaHistorialBrand(
                 fontWeight = FontWeight.SemiBold, color = DailySyncBrand.Ink)
             Text(registro.descripcion, fontFamily = DailySyncBrand.Font, fontSize = 15.sp,
                 lineHeight = 22.sp, color = DailySyncBrand.Muted)
-            Text("Intensidad: ${com.kiberkot.dailysync.model.textoIntensidad(registro.intensidad, registro.versionEscala, if (registro.ambito == AmbitoRegistro.ADICCIONES) 10 else 5)}", fontFamily = DailySyncBrand.Font,
+            if (registro.intensidad >= 0) Text("Intensidad: ${com.kiberkot.dailysync.model.textoIntensidad(registro.intensidad, registro.versionEscala, if (registro.ambito == AmbitoRegistro.ADICCIONES) 10 else 5)}", fontFamily = DailySyncBrand.Font,
                 fontSize = 13.sp, color = estilo.acento)
             HorizontalDivider(color = DailySyncBrand.Border)
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {

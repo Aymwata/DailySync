@@ -54,7 +54,7 @@ fun RegistroRapidoScreen(usuarioId: String, onFinalizar: () -> Unit) {
                 LaunchedEffect(usuarioId) { vm.cargar(usuarioId) }
                 RegistroDbtScreen(state = state, editando = false,
                     onSeleccionarHabilidad = vm::seleccionarHabilidad, onCambioSituacion = vm::cambiarSituacion,
-                    onCambioIntensidad = vm::cambiarIntensidad, onCambioUtilidad = vm::cambiarUtilidad,
+                    onCambioUtilidad = vm::cambiarUtilidad,
                     onGuardar = { vm.guardar { avanzar(1) } }, onReintentar = { vm.cargar(usuarioId) },
                     onVolver = solicitarSalida, registroRapido = RegistroRapidoConfig(2) {
                         if (!vm.uiState.value.procesando) avanzar(1)

@@ -88,13 +88,22 @@ interface DailySyncDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertarCatalogoAnimo(lista: List<CatalogoAnimoEntity>)
 
-    @Query("SELECT * FROM CATALOGO_ANIMO")
+    @Query("SELECT * FROM CATALOGO_ANIMO ORDER BY id_categoria")
     fun obtenerCatalogoAnimo(): Flow<List<CatalogoAnimoEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertarCatalogoDbt(lista: List<CatalogoDbtEntity>)
 
-    @Query("SELECT * FROM CATALOGO_DBT")
+    @Query("""
+        SELECT * FROM CATALOGO_DBT
+        ORDER BY CASE modulo_dbt
+            WHEN 'Mindfulness / Atención plena' THEN 1
+            WHEN 'Tolerancia al Malestar' THEN 2
+            WHEN 'Regulación Emocional' THEN 3
+            WHEN 'Efectividad Interpersonal' THEN 4
+            ELSE 5 END,
+            modulo_dbt, id_habilidad
+    """)
     fun obtenerCatalogoDbt(): Flow<List<CatalogoDbtEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -150,13 +159,13 @@ interface DailySyncDao {
 
     @Query("""
         UPDATE REGISTRO_DBT SET id_habilidad = :habilidadId,
-            situacion_asociada = :situacion, nivel_intensidad = :intensidad,
-            utilidad_percibida = :utilidad, pendiente_sync = 1, editado = 1, version_escala = 2
+            situacion_asociada = :situacion,
+            utilidad_percibida = :utilidad, pendiente_sync = 1, editado = 1
         WHERE id_registro = :id AND id_usuario = :usuarioId
     """)
     suspend fun actualizarPracticaDbt(
         id: String, usuarioId: String, habilidadId: Int,
-        situacion: String, intensidad: Int, utilidad: Int
+        situacion: String, utilidad: Int
     ): Int
 
     // --- REGISTROS DE NEURODESARROLLO ---

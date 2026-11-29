@@ -77,7 +77,9 @@ fun NeuroScreen(
             errorMostrado = intentos
             when {
                 state.tipoActividad.isBlank() -> lista.animateScrollToItem(1)
+                state.nivelSobrecarga !in 0..4 -> lista.animateScrollToItem(2)
                 state.idEstrategiaSeleccionada == null -> lista.animateScrollToItem(3)
+                state.usoEstrategia && state.resultadoPercibido !in 1..5 -> lista.animateScrollToItem(5)
             }
         }
     }
@@ -224,14 +226,14 @@ fun NeuroScreen(
             }
             item(key = "seccion_1") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PasoNeuro("1", "Tipo de actividad o tarea")
+                    PasoNeuro("1", "Actividad")
                     Surface(
                         shape = RoundedCornerShape(24.dp),
                         color = Color.White,
                         border = BorderStroke(1.dp, Brand.Border)
                     ) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("¿Qué estabas realizando?", style = textoNeuro(13), color = Brand.Muted)
+                            Text("¿Qué estabas haciendo?", style = textoNeuro(13), color = Brand.Muted)
                             OutlinedTextField(
                                 enabled = !state.guardando && !state.guardadoExitoso,
                                 value = state.tipoActividad,
@@ -302,7 +304,7 @@ fun NeuroScreen(
                                 }
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Sin síntomas", style = textoNeuro(12), color = Brand.Muted)
+                                Text("Ninguna", style = textoNeuro(12), color = Brand.Muted)
                                 Text("Severa", style = textoNeuro(12), color = Brand.Muted)
                             }
                         }
@@ -311,7 +313,7 @@ fun NeuroScreen(
             }
             item(key = "seccion_3") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PasoNeuro("3", "Elige una estrategia")
+                    PasoNeuro("3", "¿Qué estrategia utilizaste?")
                     Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         state.catalogoEstrategias.forEach { est ->
                             OpcionEstrategiaNeuro(
@@ -326,21 +328,21 @@ fun NeuroScreen(
             }
             item(key = "seccion_4") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PasoNeuro("4", "Añade contexto o entorno")
+                    PasoNeuro("4", "Entorno (opcional)")
                     Surface(
                         shape = RoundedCornerShape(24.dp),
                         color = Color.White,
                         border = BorderStroke(1.dp, Brand.Border)
                     ) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("¿Dónde estabas o qué pasaba alrededor?", style = textoNeuro(13), color = Brand.Muted)
+                            Text("¿Qué del entorno influyó en cómo te sentiste?", style = textoNeuro(13), color = Brand.Muted)
                             OutlinedTextField(
                                 enabled = !state.guardando && !state.guardadoExitoso,
                                 value = state.contexto,
                                 onValueChange = com.kiberkot.dailysync.ui.components.conActividadSesion(onCambioContexto),
                                 textStyle = textoNeuro(16),
                                 minLines = 2,
-                                placeholder = { Text("Ej. Habitación con luz tenue y audífonos", style = textoNeuro(14), color = Color(0xFF7A9389)) },
+                                placeholder = { Text("Ej. Había conversaciones y varias luces parpadeaban", style = textoNeuro(14), color = Color(0xFF7A9389)) },
                                 shape = RoundedCornerShape(18.dp),
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedContainerColor = Brand.Field, unfocusedContainerColor = Brand.Field,
@@ -354,9 +356,9 @@ fun NeuroScreen(
                     }
                 }
             }
-            item(key = "seccion_5") {
+            if (state.usoEstrategia) item(key = "seccion_5") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PasoNeuro("5", "Resultado / Efectividad")
+                    PasoNeuro("5", "Utilidad de la estrategia")
                     Surface(
                         shape = RoundedCornerShape(24.dp),
                         color = Color.White,

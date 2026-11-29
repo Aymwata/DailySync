@@ -1,5 +1,9 @@
 package com.kiberkot.dailysync.model
 
+// Valores fuera de las escalas históricas, compatibles con la base de datos existente.
+const val DBT_SIN_INTENSIDAD = -1
+const val DBT_UTILIDAD_POR_DETERMINAR = 0
+
 data class RegistroDbt(
     val id: String,
     val usuarioId: String,
@@ -18,6 +22,5 @@ data class RegistroDbt(
 data class FormularioDbt(
     val habilidadId: Int? = null,
     val situacion: String = "",
-    val intensidad: Int = 2,
-    val utilidad: Int = 3
+    val utilidad: Int = -1
 )

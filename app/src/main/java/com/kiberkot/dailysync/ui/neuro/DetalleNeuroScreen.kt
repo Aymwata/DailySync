@@ -99,8 +99,10 @@ fun DetalleNeuroScreen(
             TarjetaDetalleBrand(titulo = "Fecha y Hora del Registro", valor = state.fechaHora.ifBlank { "Fecha reciente" })
             TarjetaDetalleBrand(titulo = "Nivel de Sobrecarga Sensorial", valor = com.kiberkot.dailysync.model.textoIntensidad(state.nivelSobrecarga, state.versionEscala))
             TarjetaDetalleBrand(titulo = "Estrategia Aplicada", valor = estrategiaNombre)
-            TarjetaDetalleBrand(titulo = "Contexto / Entorno", valor = state.contexto.ifBlank { "Sin contexto registrado" })
-            TarjetaDetalleBrand(titulo = "Efectividad / Resultado", valor = "${state.resultadoPercibido} / 5")
+            if (state.contexto.isNotBlank()) TarjetaDetalleBrand(titulo = "Entorno", valor = state.contexto)
+            if (state.usoEstrategia && state.resultadoPercibido in 1..5) {
+                TarjetaDetalleBrand(titulo = "Utilidad de la estrategia", valor = "${state.resultadoPercibido} / 5")
+            }
 
             Button(
                 onClick = onEditar,

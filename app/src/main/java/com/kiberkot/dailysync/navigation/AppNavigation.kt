@@ -466,7 +466,6 @@ private fun NavegacionSesion(usuarioId: String, onCerrarSesion: () -> Unit,
                     editando = editando,
                     onSeleccionarHabilidad = vm::seleccionarHabilidad,
                     onCambioSituacion = vm::cambiarSituacion,
-                    onCambioIntensidad = vm::cambiarIntensidad,
                     onCambioUtilidad = vm::cambiarUtilidad,
                     onGuardar = {
                         vm.guardar {

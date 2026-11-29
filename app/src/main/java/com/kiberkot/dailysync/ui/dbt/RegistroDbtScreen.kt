@@ -23,14 +23,16 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.kiberkot.dailysync.model.DBT_UTILIDAD_POR_DETERMINAR
 import com.kiberkot.dailysync.viewmodel.RegistroDbtUiState
 import com.kiberkot.dailysync.ui.theme.DailySyncBrand as Brand
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RegistroDbtScreen(
     state: RegistroDbtUiState, editando: Boolean,
     onSeleccionarHabilidad: (Int) -> Unit, onCambioSituacion: (String) -> Unit,
-    onCambioIntensidad: (Int) -> Unit, onCambioUtilidad: (Int) -> Unit,
+    onCambioUtilidad: (Int) -> Unit,
     onGuardar: () -> Unit, onReintentar: () -> Unit, onVolver: () -> Unit,
     registroRapido: com.kiberkot.dailysync.ui.components.RegistroRapidoConfig? = null
 ) {
@@ -39,6 +41,7 @@ fun RegistroDbtScreen(
     val teclado = LocalSoftwareKeyboardController.current
     val foco = LocalFocusManager.current
     var elegirHabilidad by rememberSaveable { mutableStateOf(false) }
+    var moduloSeleccionado by rememberSaveable { mutableStateOf<String?>(null) }
     var intento by remember { mutableIntStateOf(0) }
     var validacionMostrada by remember { mutableIntStateOf(0) }
     val disponible = !state.cargando && state.catalogo.isNotEmpty() && (!editando || state.registro != null)
@@ -48,8 +51,7 @@ fun RegistroDbtScreen(
             val indice = when {
                 "habilidad" in state.errores -> 1
                 "situacion" in state.errores -> 2
-                "intensidad" in state.errores -> 3
-                else -> 4
+                else -> 3
             }
             if (indice == 1) elegirHabilidad = true
             lista.animateScrollToItem(indice)
@@ -72,7 +74,7 @@ fun RegistroDbtScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(if (editando) "Revisa tu práctica" else "¿Cómo te fue al practicar?", style = textoDbt(25, FontWeight.Bold))
-                    Text("Registra la situación y lo que te aportó la habilidad.", style = textoDbt(14), color = Brand.Muted)
+                    Text("Anota cuándo usaste la habilidad y si te resultó útil.", style = textoDbt(14), color = Brand.Muted)
                 }
             }
             item {
@@ -96,9 +98,23 @@ fun RegistroDbtScreen(
                                 "Elegir habilidad" else "Cambiar habilidad", style = textoDbt(14, FontWeight.Medium), color = Brand.Teal)
                         }
                         if (elegirHabilidad || seleccionada == null) {
-                            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                state.catalogo.forEach { habilidad ->
+                            val modulos = state.catalogo.distinctBy { it.modulo }
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FiltroDbt("Todas", moduloSeleccionado == null, DbtLavender, DbtPurple,
+                                    enabled = !state.procesando) { moduloSeleccionado = null }
+                                modulos.forEach { habilidad ->
                                     val guia = guiaDbt(habilidad)
+                                    FiltroDbt(guia.modulo, moduloSeleccionado == habilidad.modulo, guia.fondo, guia.acento,
+                                        enabled = !state.procesando) { moduloSeleccionado = habilidad.modulo }
+                                }
+                            }
+                            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                val visibles = state.catalogo.filter { moduloSeleccionado == null || it.modulo == moduloSeleccionado }
+                                visibles.forEachIndexed { indice, habilidad ->
+                                    val guia = guiaDbt(habilidad)
+                                    if (moduloSeleccionado == null && visibles.getOrNull(indice - 1)?.modulo != habilidad.modulo) {
+                                        Text(guia.modulo, style = textoDbt(13, FontWeight.SemiBold), color = guia.acento)
+                                    }
                                     val selected = seleccionada?.id == habilidad.id
                                     Surface(shape = RoundedCornerShape(16.dp), color = if (selected) guia.fondo else Brand.Field, contentColor = Brand.Ink,
                                         border = BorderStroke(1.dp, if (selected) guia.acento else Brand.Border),
@@ -123,7 +139,7 @@ fun RegistroDbtScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     DbtPaso("2", "Situación o emoción")
                     DbtTarjeta {
-                        Text("¿Qué estaba pasando?", style = textoDbt(15, FontWeight.SemiBold))
+                        Text("¿En qué situación practicaste la habilidad?", style = textoDbt(15, FontWeight.SemiBold))
                         OutlinedTextField(value = state.formulario.situacion, onValueChange = com.kiberkot.dailysync.ui.components.conActividadSesion(onCambioSituacion),
                             enabled = !state.procesando, minLines = 3, maxLines = 6, textStyle = textoDbt(16),
                             placeholder = { Text("Ej. Quería responder de inmediato a un mensaje", style = textoDbt(14), color = Brand.Muted) },
@@ -145,49 +161,52 @@ fun RegistroDbtScreen(
                 }
             }
             item {
-                if (state.registro?.versionEscala == 1) Text(com.kiberkot.dailysync.model.AVISO_ESCALA_ANTERIOR,
-                    style = textoDbt(13), color = Brand.Muted)
-                DbtEscala("3", "Intensidad de la emoción", "¿Cuánto la sentiste?", state.formulario.intensidad,
-                    "Sin síntomas", "Severa", Color(0xFFFAEEE5), Color(0xFF95613F), "intensidad", !state.procesando,
-                    state.errores["intensidad"], onCambioIntensidad)
-            }
-            item {
-                DbtEscala("4", "Cuánto te ayudó", "¿Qué tan útil fue la habilidad?", state.formulario.utilidad,
-                    "Poco útil", "Muy útil", Color(0xFFEAF5EF), Color(0xFF467560), "utilidad", !state.procesando,
-                    state.errores["utilidad"], onCambioUtilidad)
+                DbtUtilidad(state.formulario.utilidad, !state.procesando, state.errores["utilidad"], onCambioUtilidad)
             }
         }
     }
 }
 
 @Composable
-internal fun DbtEscala(numero: String, titulo: String, pregunta: String, valor: Int,
-    minimo: String, maximo: String, fondo: Color, acento: Color, tag: String, enabled: Boolean,
-    error: String?, onChange: (Int) -> Unit) {
+private fun DbtUtilidad(valor: Int, enabled: Boolean, error: String?, onChange: (Int) -> Unit) {
+    val fondo = Color(0xFFEAF5EF)
+    val acento = Color(0xFF467560)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        DbtPaso(numero, titulo)
+        DbtPaso("3", "Cuánto te ayudó")
         DbtTarjeta {
-            Text(pregunta, style = textoDbt(14), color = Brand.Muted)
-            if (tag == "intensidad") Text(com.kiberkot.dailysync.model.etiquetaIntensidad(valor),
-                style = textoDbt(14, FontWeight.SemiBold), color = acento)
-            Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                (if (tag == "intensidad") 0..4 else 1..5).forEach { nivel ->
-                    val selected = valor == nivel
-                    Surface(shape = RoundedCornerShape(14.dp), color = if (selected) acento else fondo,
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                            .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = { onChange(nivel) })
-                            .testTag("dbt_${tag}_$nivel")) {
-                        Box(Modifier.padding(vertical = 10.dp).clearAndSetSemantics {
-                            contentDescription = if (tag == "intensidad") "$titulo: $nivel de 4: ${com.kiberkot.dailysync.model.etiquetaIntensidad(nivel)}" else "$titulo: $nivel de 5"
-                        }, contentAlignment = Alignment.Center) {
-                            Text("$nivel", style = textoDbt(18, FontWeight.SemiBold), color = if (selected) Color.White else acento)
+            Text("¿Te ayudó a hacer lo que necesitabas?", style = textoDbt(14), color = Brand.Muted)
+            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (1..5).forEach { nivel ->
+                        val selected = valor == nivel
+                        Surface(shape = RoundedCornerShape(14.dp), color = if (selected) acento else fondo,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                                .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = { onChange(nivel) })
+                                .testTag("dbt_utilidad_$nivel")) {
+                            Box(Modifier.padding(vertical = 10.dp).clearAndSetSemantics {
+                                contentDescription = "Cuánto te ayudó: $nivel de 5"
+                            }, contentAlignment = Alignment.Center) {
+                                Text("$nivel", style = textoDbt(18, FontWeight.SemiBold), color = if (selected) Color.White else acento)
+                            }
                         }
                     }
                 }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(minimo, style = textoDbt(12), color = Brand.Muted)
-                Text(maximo, style = textoDbt(12), color = Brand.Muted)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Poco útil", style = textoDbt(12), color = Brand.Muted)
+                    Text("Muy útil", style = textoDbt(12), color = Brand.Muted)
+                }
+                val sinEvaluar = valor == DBT_UTILIDAD_POR_DETERMINAR
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .selectable(sinEvaluar, enabled = enabled, role = Role.RadioButton,
+                            onClick = { onChange(DBT_UTILIDAD_POR_DETERMINAR) })
+                        .padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    RadioButton(sinEvaluar, onClick = null, enabled = enabled)
+                    Text("Aún no lo sé", style = textoDbt(14), color = Brand.Ink)
+                }
             }
             error?.let { DbtMensajeError(it) }
         }
