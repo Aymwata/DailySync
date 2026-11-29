@@ -4,6 +4,8 @@ package com.kiberkot.dailysync.model
 const val DBT_SIN_INTENSIDAD = -1
 const val DBT_UTILIDAD_POR_DETERMINAR = 0
 
+internal fun utilidadDbtValida(utilidad: Int): Boolean = utilidad in DBT_UTILIDAD_POR_DETERMINAR..5
+
 data class RegistroDbt(
     val id: String,
     val usuarioId: String,

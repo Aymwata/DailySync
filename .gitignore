@@ -27,9 +27,8 @@ local.properties
 /scripts/
 /artifacts/
 
-# Pruebas locales: esta rama versiona solo la aplicación ejecutable
+# Pruebas instrumentadas locales. Las pruebas JUnit de src/test se versionan.
 /app/src/androidTest/
-/app/src/test/
 
 # Salidas de compilación de todos los módulos
 **/build/

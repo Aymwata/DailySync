@@ -15,7 +15,7 @@ import java.util.Locale
 import java.util.UUID
 import com.kiberkot.dailysync.model.FormularioDbt
 import com.kiberkot.dailysync.model.DBT_SIN_INTENSIDAD
-import com.kiberkot.dailysync.model.DBT_UTILIDAD_POR_DETERMINAR
+import com.kiberkot.dailysync.model.utilidadDbtValida
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
@@ -97,7 +97,7 @@ class RegistroDbtViewModel @JvmOverloads constructor(
         if (formulario.situacion.trim().length !in 3..250) {
             put("situacion", "Escribe entre 3 y 250 caracteres.")
         }
-        if (formulario.utilidad !in DBT_UTILIDAD_POR_DETERMINAR..5) {
+        if (!utilidadDbtValida(formulario.utilidad)) {
             put("utilidad", "Indica si la habilidad te ayudó o elige «Aún no lo sé».")
         }
     }

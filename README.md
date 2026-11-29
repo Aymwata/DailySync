@@ -33,5 +33,36 @@ El endpoint `GET /api/v1/catalogos/dbt` devuelve una lista JSON con `id`, `nombr
 
 Para usar un servidor accesible desde un teléfono o desde la APK de entrega, configura la URL base HTTPS con la propiedad Gradle `dailysync.dbtBaseUrl`. Por ejemplo, `-Pdailysync.dbtBaseUrl=https://tu-dominio/`. El servidor Node admite `HOST` y `PORT` cuando se ejecuta detrás de un proxy HTTPS. Una compilación `release` sin URL configurada puede consultar el catálogo local.
 
+## Pruebas unitarias para la Evaluación 3
+
+Ejecuta la suite JUnit desde la raíz del proyecto. Las pruebas se ejecutan en la JVM del equipo.
+
+```powershell
+.\gradlew.bat :app:testDebugUnitTest
+```
+
+Gradle genera el informe en `app/build/reports/tests/testDebugUnitTest/index.html` y los resultados XML en `app/build/test-results/testDebugUnitTest/`.
+
+| Regla | Casos comprobados |
+|---|---|
+| Contexto obligatorio de Ánimo | Descripción válida, entradas vacías o cortas y límites de 3 y 60 caracteres tras recortar los espacios exteriores. |
+| Utilidad de una práctica DBT | Escala del 1 al 5, «Aún no lo sé», respuesta pendiente y valores fuera de rango. |
+| Horario de recordatorio | Horario válido, límites `00:00` y `23:59`, horas y minutos fuera de rango y formato incompleto. |
+| Emoción de un registro antiguo | Conservar la emoción retirada al editar ese registro o cambiarla por una activa. La emoción retirada queda fuera de las nuevas entradas. |
+| Repositorio DBT | Servicio API simulado y DAO simulado con Mockito. Se comprueba que el fallo de red conserva el catálogo local, que una respuesta válida mantiene el identificador y que una respuesta con identificadores repetidos se rechaza antes de escribir. |
+
+### Corrección detectada por una prueba
+
+`CategoriaAnimoTest.permiteEditarUnRegistroQueConservaSuEmocionRetirada` reprodujo un rechazo al guardar el contexto de un registro antiguo que aún tenía «Gratitud». La validación solo consultaba las emociones activas y devolvía `false` cuando se esperaba `true`.
+
+```text
+CategoriaAnimoTest > permiteEditarUnRegistroQueConservaSuEmocionRetirada FAILED
+16 tests completed, 1 failed
+```
+
+La validación admite ahora la emoción original del registro que se está editando. Las demás selecciones deben pertenecer al catálogo activo.
+
+La ejecución posterior terminó con `BUILD SUCCESSFUL`. Los cuatro informes XML registraron **16 pruebas, 0 fallos, 0 errores y 0 omitidas**.
+
 ## Estructura Documental
 La documentación detallada del proyecto (Contexto, Requerimientos, Alcance, Modelo Relacional, Mockups y Evidencias) se encuentra centralizada en la carpeta de Google Drive correspondiente a la asignatura: `Kiber Kot – Lemac DataLab – 003D`.

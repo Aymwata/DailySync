@@ -7,6 +7,7 @@ import com.kiberkot.dailysync.data.local.AppDatabase
 import com.kiberkot.dailysync.data.local.entities.RegistroAnimoEntity
 import com.kiberkot.dailysync.model.CategoriaAnimo
 import com.kiberkot.dailysync.model.RegistroAnimo
+import com.kiberkot.dailysync.model.contextoAnimoValido
 import com.kiberkot.dailysync.utils.NotificationHelper
 import com.kiberkot.dailysync.data.local.dao.DailySyncDao
 import kotlinx.coroutines.CancellationException
@@ -51,7 +52,15 @@ data class AnimoUiState(
     val error: String? = null,
     val cargaFallida: Boolean = false,
     val noDisponible: Boolean = false
-)
+) {
+    internal val categoriaValidaParaGuardar: Boolean
+        get() {
+            val idSeleccionado = categoriaSeleccionada?.id ?: return false
+            return categorias.any { it.id == idSeleccionado } || historial.any { original ->
+                original.id == idRegistroExistente && original.categoriaId == idSeleccionado
+            }
+        }
+}
 
 class AnimoViewModel @JvmOverloads constructor(
     application: Application,
@@ -118,11 +127,11 @@ class AnimoViewModel @JvmOverloads constructor(
         val actual = _uiState.value
         val clave = claveCarga ?: return false
         if (actual.cargando || actual.guardando || actual.noDisponible || actual.cargaFallida) return false
-        val errorCategoria = if (actual.categoriaSeleccionada?.id !in actual.categorias.map { it.id }) {
+        val errorCategoria = if (!actual.categoriaValidaParaGuardar) {
             "Debes seleccionar una categoría de estado de ánimo."
         } else null
         val contexto = actual.contexto.trim()
-        val errorContexto = if (contexto.length !in 3..60) "Escribe entre 3 y 60 caracteres para el contexto." else null
+        val errorContexto = if (!contextoAnimoValido(contexto)) "Escribe entre 3 y 60 caracteres para el contexto." else null
         _uiState.update { it.copy(errorCategoria = errorCategoria, errorContexto = errorContexto, error = null) }
         if (errorCategoria != null || errorContexto != null) return false
         if (!actual.nivelIntensidad.isFinite() || actual.nivelIntensidad !in 0f..4f || actual.nivelIntensidad % 1f != 0f) {

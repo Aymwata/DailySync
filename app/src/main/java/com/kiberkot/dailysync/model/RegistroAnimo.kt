@@ -2,6 +2,8 @@ package com.kiberkot.dailysync.model
 
 import java.util.UUID
 
+internal fun contextoAnimoValido(contexto: String): Boolean = contexto.trim().length in 3..60
+
 // Catálogo sintético de Estado de Ánimo (Lemac DataLab)
 data class CategoriaAnimo(
     val id: Int,
