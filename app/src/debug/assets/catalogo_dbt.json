@@ -1,0 +1,47 @@
+[
+  {
+    "id": 1,
+    "nombre": "Mente Sabia",
+    "modulo": "Mindfulness / Atención plena",
+    "resumen": "Integra lo que sientes con lo que sabes para orientar una decisión.",
+    "pasos": [
+      "Reconoce la emoción y la reacción que te nace.",
+      "Distingue los hechos de tus interpretaciones.",
+      "Elige una respuesta que considere ambas cosas y lo que te importa."
+    ]
+  },
+  {
+    "id": 2,
+    "nombre": "STOP",
+    "modulo": "Tolerancia al Malestar",
+    "resumen": "Haz una pausa antes de actuar por impulso.",
+    "pasos": [
+      "Detente antes de actuar o responder.",
+      "Toma distancia y date un momento.",
+      "Observa lo que pasa a tu alrededor y lo que ocurre dentro de ti.",
+      "Retoma la situación con una acción que cuide tu objetivo."
+    ]
+  },
+  {
+    "id": 4,
+    "nombre": "Acción Opuesta",
+    "modulo": "Regulación Emocional",
+    "resumen": "Prueba una acción distinta cuando seguir el impulso emocional no te ayuda.",
+    "pasos": [
+      "Identifica la emoción y la conducta que te nace.",
+      "Revisa los hechos y si actuar según ese impulso sería eficaz.",
+      "Si la emoción no encaja con los hechos o seguir el impulso no ayuda, elige y practica una conducta opuesta que sea segura."
+    ]
+  },
+  {
+    "id": 3,
+    "nombre": "DEAR MAN",
+    "modulo": "Efectividad Interpersonal",
+    "resumen": "Prepara una petición o un límite con claridad.",
+    "pasos": [
+      "Describe los hechos y expresa cómo te afectan.",
+      "Di claramente lo que pides o el límite que quieres poner, y explica qué facilitaría un acuerdo.",
+      "Mantén el foco, habla con seguridad y negocia si hay espacio para alternativas."
+    ]
+  }
+]
