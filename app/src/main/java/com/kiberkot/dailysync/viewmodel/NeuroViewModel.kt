@@ -15,6 +15,7 @@ import com.kiberkot.dailysync.model.TipoRegistroNeuro
 import com.kiberkot.dailysync.model.utilidadNeuroValida
 import com.kiberkot.dailysync.utils.NotificationHelper
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -73,10 +74,16 @@ class NeuroViewModel @JvmOverloads constructor(
         _uiState.value = NeuroUiState(editando = registroId != null)
         cargaJob = viewModelScope.launch {
             try {
-                check(dao.obtenerUsuario(usuarioId) != null)
-                val registroFlow = registroId?.let { dao.observarRegistroNeuro(it, usuarioId) }
-                    ?: registros.observarNeuroDelDia(usuarioId)
-                combine(dao.obtenerCatalogoNeuro(), registroFlow) { catalogo, registro -> catalogo to registro }
+                val registroFlow = flow {
+                    check(dao.obtenerUsuario(usuarioId) != null)
+                    emitAll(registroId?.let { dao.observarRegistroNeuro(it, usuarioId) }
+                        ?: registros.observarNeuroDelDia(usuarioId))
+                }
+                val estrategias = dao.obtenerCatalogoNeuro().distinctUntilChanged()
+                    .map { lista -> lista.sortedBy { it.idEstrategia != NEURO_SIN_ESTRATEGIA } }
+                combine(estrategias, registroFlow) { catalogo, registro -> catalogo to registro }
+                    .flowOn(Dispatchers.Default)
+                    .distinctUntilChanged()
                     .collect { (catalogo, registro) ->
                         _uiState.update { actual ->
                             val cambioExterno = registro?.idRegistro != registroOriginal?.idRegistro ||

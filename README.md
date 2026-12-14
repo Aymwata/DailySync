@@ -58,15 +58,20 @@ La API devuelve 400 para datos inválidos, 401 para una clave incorrecta o ausen
 
 La variante `release` lee por defecto el JSON del catálogo publicado en `main` de GitHub. Es el endpoint HTTPS de demostración que permite instalar el APK y actualizar el catálogo desde otro equipo. Para apuntar al backend Node desplegado, configura su URL base con `-Pdailysync.dbtBaseUrl=https://tu-dominio/`. El servidor Node admite `HOST` y `PORT` cuando se ejecuta detrás de un proxy HTTPS.
 
-## APK de entrega para la Evaluación 3
+## APK de entrega
 
-DailySync 1.2 usa el código de versión 3 y el alias de firma `dailysync-release`. Para generar un APK firmado desde Gradle, define `DAILYSYNC_KEYSTORE` con la ruta al archivo PKCS12 y `DAILYSYNC_STORE_PASSWORD` con su credencial de firma. Guarda ambos fuera del repositorio. En el equipo de preparación, la credencial se guarda con la protección de Windows en la carpeta privada `.dailysync/firma` del usuario. La copia en `.dailysync/respaldo-firma` está vinculada al mismo usuario de Windows.
+DailySync 1.3 usa el código de versión 4 y el alias de firma `dailysync-release`. Para generar un APK firmado desde Gradle, define `DAILYSYNC_KEYSTORE` con la ruta al archivo PKCS12 y `DAILYSYNC_STORE_PASSWORD` con su credencial de firma. Guarda ambos fuera del repositorio. En el equipo de preparación, la credencial se guarda con la protección de Windows en la carpeta privada `.dailysync/firma` del usuario. La copia en `.dailysync/respaldo-firma` está vinculada al mismo usuario de Windows.
 
 ```powershell
 .\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleRelease --no-configuration-cache
 ```
 
 El APK firmado se genera en `app/build/outputs/apk/release/app-release.apk` cuando las credenciales de entrega están disponibles. Comprueba su certificado con `apksigner verify --verbose --print-certs` e instálalo en un dispositivo limpio. La versión de desarrollo antigua firmada con otro certificado requiere una instalación aparte.
+
+### Verificación de DailySync 1.3
+
+- El APK `DailySync-1.3-release.apk` tiene SHA-256 `72bc0b44ff774b786da8cb379f672b6d4624f02a3bccc1983c7a7c6d46cd3c5f`.
+- Se verificaron las firmas APK v2 y v3, la alineación y la coincidencia del certificado con la versión 1.2.
 
 ### Verificación de DailySync 1.2
 
