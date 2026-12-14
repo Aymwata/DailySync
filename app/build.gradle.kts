@@ -71,7 +71,7 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-dev"
             resValue("string", "app_name", "DailySync Dev")
-            val endpointDebug = (catalogoDbtUrl ?: servidorDebug) + rutaCatalogoDbt
+            val endpointDebug = (catalogoDbtUrl ?: "http://127.0.0.1:8080/") + rutaCatalogoDbt
             buildConfigField("String", "DBT_ENDPOINT", "\"$endpointDebug\"")
             val endpointRegistros = (registrosUrl ?: servidorDebug) + rutaRegistros
             buildConfigField("String", "REGISTROS_ENDPOINT", "\"$endpointRegistros\"")
