@@ -40,5 +40,5 @@ local.properties
 *.dpapi
 keystore.properties
 
-# Almacenamiento del backend mock para el historial sintético
+# Datos locales del backend (historial sintético y catálogo SQLite)
 /backend/.sync/

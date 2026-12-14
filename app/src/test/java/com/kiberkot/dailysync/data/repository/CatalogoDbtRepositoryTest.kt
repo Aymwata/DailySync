@@ -46,7 +46,7 @@ class CatalogoDbtRepositoryTest {
         repositorio.actualizarCatalogo()
 
         val esperado = CatalogoDbtEntity(2, "STOP", "Tolerancia al Malestar", "Haz una pausa.\n\nPara practicar:\n\nDetente.")
-        Mockito.verify(dao).asegurarCatalogoDbt(listOf(esperado))
+        Mockito.verify(dao).reemplazarCatalogoDbt(listOf(esperado))
     }
 
     @Test

@@ -57,7 +57,12 @@ class RegistroDbtViewModel @JvmOverloads constructor(
                 var formularioInicializado = false
                 combine(dao.obtenerCatalogoDbt(), registros) { catalogo, registro -> catalogo to registro }
                     .collect { (entidades, entidad) ->
-                        val catalogo = entidades.map {
+                        val anteriores = entidad?.let { practica ->
+                            if (entidades.none { it.idHabilidad == practica.idHabilidad }) {
+                                dao.buscarHabilidadDbt(practica.idHabilidad)
+                            } else null
+                        }
+                        val catalogo = (entidades + listOfNotNull(anteriores)).map {
                             HabilidadDbt(it.idHabilidad, it.nombreHabilidad,
                                 it.moduloDbt, it.contenidoPsicoeducativo)
                         }
@@ -134,7 +139,7 @@ class RegistroDbtViewModel @JvmOverloads constructor(
             val formulario = actual.formulario
             check(dao.obtenerUsuario(usuarioId) != null) { "El usuario no está disponible." }
             val habilidad = formulario.habilidadId?.let { dao.buscarHabilidadDbt(it) }
-            require(validarFormulario(formulario, setOfNotNull(habilidad?.idHabilidad)).isEmpty()) {
+            require(validarFormulario(formulario, setOfNotNull(habilidad?.takeIf { it.activa || it.idHabilidad == actual.registro?.habilidadId }?.idHabilidad)).isEmpty()) {
                 "Revisa los datos del formulario."
             }
             val habilidadId = requireNotNull(formulario.habilidadId)

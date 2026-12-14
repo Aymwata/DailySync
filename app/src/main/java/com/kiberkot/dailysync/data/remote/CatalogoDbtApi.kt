@@ -8,7 +8,12 @@ import okhttp3.OkHttpClient
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Header
+import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Url
 import java.util.concurrent.TimeUnit
 
@@ -17,15 +22,40 @@ internal interface CatalogoDbtApi {
     suspend fun obtenerCatalogo(@Url endpoint: String): List<HabilidadDbtDto?>
 }
 
+@Keep
+data class DatosHabilidadDbt(
+    val nombre: String,
+    val modulo: String,
+    val resumen: String,
+    val pasos: List<String>
+)
+
+internal interface HabilidadesDbtApi {
+    @GET
+    suspend fun obtener(@Url url: String): HabilidadDbtDto
+
+    @POST
+    suspend fun crear(@Url url: String, @Header("Authorization") autorizacion: String,
+                      @Body datos: DatosHabilidadDbt): HabilidadDbtDto
+
+    @PUT
+    suspend fun modificar(@Url url: String, @Header("Authorization") autorizacion: String,
+                          @Body datos: DatosHabilidadDbt): HabilidadDbtDto
+
+    @DELETE
+    suspend fun eliminar(@Url url: String, @Header("Authorization") autorizacion: String)
+}
+
 internal object CatalogoDbtRemoto {
-    val api: CatalogoDbtApi by lazy {
+    val api: CatalogoDbtApi by lazy { retrofit.create(CatalogoDbtApi::class.java) }
+    val habilidades: HabilidadesDbtApi by lazy { retrofit.create(HabilidadesDbtApi::class.java) }
+    private val retrofit by lazy {
         val servidor = BuildConfig.DBT_ENDPOINT.toHttpUrl().newBuilder().encodedPath("/").build()
         Retrofit.Builder()
             .baseUrl(servidor)
             .client(OkHttpClient.Builder().callTimeout(8, TimeUnit.SECONDS).build())
             .addConverterFactory(GsonConverterFactory.create())
             .build()
-            .create(CatalogoDbtApi::class.java)
     }
 }
 

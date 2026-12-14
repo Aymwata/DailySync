@@ -97,7 +97,7 @@ interface DailySyncDao {
     suspend fun insertarCatalogoDbt(lista: List<CatalogoDbtEntity>)
 
     @Query("""
-        SELECT * FROM CATALOGO_DBT
+        SELECT * FROM CATALOGO_DBT WHERE activa = 1
         ORDER BY CASE modulo_dbt
             WHEN 'Mindfulness / Atención plena' THEN 1
             WHEN 'Tolerancia al Malestar' THEN 2
@@ -107,6 +107,21 @@ interface DailySyncDao {
             modulo_dbt, id_habilidad
     """)
     fun obtenerCatalogoDbt(): Flow<List<CatalogoDbtEntity>>
+
+    @Query("SELECT * FROM CATALOGO_DBT")
+    fun catalogoDbtConArchivadas(): Flow<List<CatalogoDbtEntity>>
+
+    @Query("UPDATE CATALOGO_DBT SET activa = 0 WHERE id_habilidad = :id")
+    suspend fun archivarHabilidadDbt(id: Int)
+
+    @Query("UPDATE CATALOGO_DBT SET activa = 0 WHERE activa = 1")
+    suspend fun archivarCatalogoDbt()
+
+    @Transaction
+    suspend fun reemplazarCatalogoDbt(habilidades: List<CatalogoDbtEntity>) {
+        archivarCatalogoDbt()
+        asegurarCatalogoDbt(habilidades)
+    }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertarCatalogoNeuro(lista: List<CatalogoNeuroEntity>)

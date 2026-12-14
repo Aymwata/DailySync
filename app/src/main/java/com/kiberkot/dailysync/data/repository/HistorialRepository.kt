@@ -62,7 +62,7 @@ class HistorialRepository(
     ): Flow<List<RegistroHistorial>> {
         return combine(
             dao.observarDbtPorUsuario(usuarioId),
-            dao.obtenerCatalogoDbt()
+            dao.catalogoDbtConArchivadas()
         ) { registros, catalogo ->
 
             val habilidades = catalogo.associateBy {

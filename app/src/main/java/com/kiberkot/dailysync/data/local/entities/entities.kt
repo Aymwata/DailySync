@@ -69,7 +69,8 @@ data class CatalogoDbtEntity(
     @PrimaryKey @ColumnInfo(name = "id_habilidad") val idHabilidad: Int,
     @ColumnInfo(name = "nombre_habilidad") val nombreHabilidad: String,
     @ColumnInfo(name = "modulo_dbt") val moduloDbt: String,
-    @ColumnInfo(name = "contenido_psicoeducativo") val contenidoPsicoeducativo: String
+    @ColumnInfo(name = "contenido_psicoeducativo") val contenidoPsicoeducativo: String,
+    @ColumnInfo(defaultValue = "1") val activa: Boolean = true
 )
 
 // 5. REGISTRO_DBT

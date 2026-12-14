@@ -37,7 +37,7 @@ import com.kiberkot.dailysync.data.local.entities.RegistroDiarioVersionEntity
         RegistroAdiccionEntity::class,
         RegistroDiarioVersionEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -64,6 +64,12 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         val MIGRATION_5_6 = migracionRegistrosDiarios
+
+        val MIGRATION_6_7 = object : androidx.room.migration.Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE CATALOGO_DBT ADD COLUMN activa INTEGER NOT NULL DEFAULT 1")
+            }
+        }
 
         const val USUARIO_DEMO = "usr_demo_01"
 
@@ -102,7 +108,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "dailysync_offline_db"
                 )
-                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     .addCallback(PrepopulateCallback(context.applicationContext))
                     .build()
                     .also { INSTANCE = it }

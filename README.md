@@ -20,7 +20,7 @@ Desarrollar un Producto Mínimo Viable (MVP) móvil para Android que proporcione
 
 ## Catálogo DBT y backend local
 
-Ejecuta el servidor desde la raíz del proyecto con Node.js.
+Ejecuta el servidor desde la raíz del proyecto con Node.js 24 (incluye `node:sqlite`). Para habilitar escrituras, define `DAILYSYNC_DBT_TOKEN` antes de iniciar Node. Sin esa variable el catálogo es de solo lectura.
 
 ```powershell
 node backend/server.mjs
@@ -29,7 +29,32 @@ Invoke-RestMethod http://127.0.0.1:8080/api/v1/catalogos/dbt
 
 Ejecuta el segundo comando en otra terminal. Abre **Habilidades DBT** en DailySync Dev desde el emulador de Android Studio. La variante `debug` usa `10.0.2.2:8080` para llegar al servidor del equipo. Puedes dejar la pantalla abierta, detener el servidor y pulsar **Actualizar catálogo** para comprobar el error con datos disponibles en Room. Reinicia el servidor y pulsa **Reintentar actualización** para comprobar la recuperación.
 
-El endpoint `GET /api/v1/catalogos/dbt` devuelve una lista JSON con `id`, `nombre`, `modulo`, `resumen` y `pasos`. El archivo `app/src/main/assets/catalogo_dbt.json` sirve también como catálogo inicial offline. Conserva los identificadores al editar habilidades, ya que las prácticas guardadas los referencian.
+### API de habilidades DBT
+
+Node crea `backend/.sync/catalogo.sqlite` en el primer arranque con los datos de `app/src/main/assets/catalogo_dbt.json`. Para usar otra base define `DAILYSYNC_DBT_FILE`. El JSON sigue disponible como catálogo inicial sin conexión. Room oculta las habilidades eliminadas al actualizar el catálogo y mantiene las referencias de prácticas anteriores.
+
+| Método | Ruta | Respuesta |
+|---|---|---|
+| GET | `/api/v1/catalogos/dbt` | 200, lista de habilidades |
+| GET | `/api/v1/catalogos/dbt/{id}` | 200, habilidad |
+| POST | `/api/v1/catalogos/dbt` | 201, habilidad creada con su ID y cabecera Location |
+| PUT | `/api/v1/catalogos/dbt/{id}` | 200, habilidad reemplazada con el mismo ID |
+| DELETE | `/api/v1/catalogos/dbt/{id}` | 204, sin cuerpo |
+
+Las tres operaciones de escritura requieren `Authorization: Bearer <valor de DAILYSYNC_DBT_TOKEN>`. Usa una clave aleatoria privada y HTTPS fuera de las pruebas locales. El cliente Retrofit y `CatalogoDbtRepository` aceptan la clave al invocar cada escritura. La interfaz de Android solo consulta el catálogo.
+
+POST y PUT requieren `Content-Type: application/json` y los cuatro campos completos, sin ID. Cada texto debe ocupar una sola línea. Los límites son 120 caracteres para el nombre, 100 para el módulo, 2000 para el resumen y entre 1 y 30 pasos de hasta 1000 caracteres cada uno.
+
+```json
+{
+  "nombre": "Ejemplo de práctica",
+  "modulo": "Mindfulness / Atención plena",
+  "resumen": "Ejemplo para probar el catálogo.",
+  "pasos": ["Primer paso", "Segundo paso"]
+}
+```
+
+La API devuelve 400 para datos inválidos, 401 para una clave incorrecta o ausente, 403 si las escrituras están deshabilitadas y 404 para una habilidad inexistente. Ejecuta `node --test backend/dbt.test.mjs` para probar las rutas con bases temporales.
 
 La variante `release` lee por defecto el JSON del catálogo publicado en `main` de GitHub. Es el endpoint HTTPS de demostración que permite instalar el APK y actualizar el catálogo desde otro equipo. Para apuntar al backend Node desplegado, configura su URL base con `-Pdailysync.dbtBaseUrl=https://tu-dominio/`. El servidor Node admite `HOST` y `PORT` cuando se ejecuta detrás de un proxy HTTPS.
 
