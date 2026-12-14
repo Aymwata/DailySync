@@ -134,6 +134,7 @@ data class CatalogoNeuroEntity(
     ],
     indices = [
         Index(value = ["id_usuario"]),
+        Index(value = ["id_usuario", "dia_registro"], unique = true),
         Index(value = ["id_estrategia"])
     ]
 )
@@ -148,7 +149,11 @@ data class RegistroNeuroEntity(
     @ColumnInfo(name = "resultado_percibido") val resultadoPercibido: Int,
     @ColumnInfo(name = "pendiente_sync") val pendienteSync: Boolean = true,
     @ColumnInfo(name = "version_escala", defaultValue = "1") val versionEscala: Int = 2,
-    @ColumnInfo(name = "editado", defaultValue = "0") val editado: Boolean = false
+    @ColumnInfo(name = "editado", defaultValue = "0") val editado: Boolean = false,
+    @ColumnInfo(name = "tipo_registro") val tipoRegistro: String? = null,
+    @ColumnInfo(name = "dia_registro") val diaRegistro: String? = null,
+    @ColumnInfo(name = "modificado_en", defaultValue = "0") val modificadoEn: Long = 0,
+    @ColumnInfo(name = "eliminado", defaultValue = "0") val eliminado: Boolean = false
 )
 
 // --- MÓDULO ADICCIONES ---
@@ -178,6 +183,7 @@ data class CatalogoAdiccionEntity(
     ],
     indices = [
         Index(value = ["id_usuario"]),
+        Index(value = ["id_usuario", "dia_registro"], unique = true),
         Index(value = ["id_accion_protectora"])
     ]
 )
@@ -192,5 +198,8 @@ data class RegistroAdiccionEntity(
     @ColumnInfo(name = "otra_accion") val otraAccion: String? = null,
     @ColumnInfo(name = "pendiente_sync") val pendienteSync: Boolean = true,
     @ColumnInfo(name = "version_escala", defaultValue = "1") val versionEscala: Int = 2,
-    @ColumnInfo(name = "editado", defaultValue = "0") val editado: Boolean = false
+    @ColumnInfo(name = "editado", defaultValue = "0") val editado: Boolean = false,
+    @ColumnInfo(name = "dia_registro") val diaRegistro: String? = null,
+    @ColumnInfo(name = "modificado_en", defaultValue = "0") val modificadoEn: Long = 0,
+    @ColumnInfo(name = "eliminado", defaultValue = "0") val eliminado: Boolean = false
 )

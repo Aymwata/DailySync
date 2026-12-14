@@ -1,15 +1,9 @@
 package com.kiberkot.dailysync.ui.neuro
 
 import androidx.activity.compose.BackHandler
-import com.kiberkot.dailysync.ui.components.RegistroRapidoConfig
-import com.kiberkot.dailysync.ui.components.ControlesRegistroRapido
-import com.kiberkot.dailysync.ui.components.PieRegistroRapido
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.ui.platform.testTag
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -21,41 +15,36 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kiberkot.dailysync.R
-import com.kiberkot.dailysync.data.local.entities.CatalogoNeuroEntity
-import com.kiberkot.dailysync.ui.components.EstadoRegistro
+import com.kiberkot.dailysync.model.AVISO_ESCALA_ANTERIOR
+import com.kiberkot.dailysync.model.NEURO_SIN_ESTRATEGIA
+import com.kiberkot.dailysync.model.NEURO_UTILIDAD_AUN_NO_SE
+import com.kiberkot.dailysync.model.TipoRegistroNeuro
+import com.kiberkot.dailysync.model.etiquetaSobrecargaNeuro
+import com.kiberkot.dailysync.model.etiquetaUtilidadNeuro
+import com.kiberkot.dailysync.model.utilidadNeuroValida
+import com.kiberkot.dailysync.ui.components.*
 import com.kiberkot.dailysync.ui.theme.DailySyncBrand as Brand
 import com.kiberkot.dailysync.viewmodel.NeuroUiState
 
-private val NeuroAccent = Color(0xFF466F97)
-private val NeuroSoft = Color(0xFFE8F2FA)
-
-private fun textoNeuro(size: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(
-    fontFamily = Brand.Font,
-    fontSize = size.sp,
-    lineHeight = (size * 1.35f).sp,
-    fontWeight = weight
-)
-
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun NeuroScreen(
     state: NeuroUiState,
     editando: Boolean = false,
+    onSeleccionarTipoRegistro: (TipoRegistroNeuro) -> Unit,
     onCambioTipoActividad: (String) -> Unit,
     onCambioSobrecarga: (Int) -> Unit,
     onSeleccionarEstrategia: (Int) -> Unit,
@@ -69,132 +58,71 @@ fun NeuroScreen(
 ) {
     val lista = rememberLazyListState()
     val focus = LocalFocusManager.current
-    val keyboard = LocalSoftwareKeyboardController.current
+    val teclado = LocalSoftwareKeyboardController.current
+    val actualizando = editando || state.editando
+    val disponible = !state.isLoading && !state.cargaFallida && !state.noDisponible
+    val ocupado = state.guardando || state.guardadoExitoso
+    val editable = !ocupado && !state.registroModificado
+    var mostrarContexto by rememberSaveable { mutableStateOf(false) }
     var intentos by remember { mutableIntStateOf(0) }
-    var errorMostrado by remember { mutableIntStateOf(0) }
+    var ultimoErrorMostrado by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(state.idRegistroExistente) {
+        if (state.contexto.isNotBlank()) mostrarContexto = true
+    }
     LaunchedEffect(intentos, state.errorMsg) {
-        if (intentos > errorMostrado && state.errorMsg != null) {
-            errorMostrado = intentos
-            when {
-                state.tipoActividad.isBlank() -> lista.animateScrollToItem(1)
-                state.nivelSobrecarga !in 0..4 -> lista.animateScrollToItem(2)
-                state.idEstrategiaSeleccionada == null -> lista.animateScrollToItem(3)
-                state.usoEstrategia && state.resultadoPercibido !in 1..5 -> lista.animateScrollToItem(5)
+        if (intentos > ultimoErrorMostrado && state.errorMsg != null && !state.registroModificado) {
+            ultimoErrorMostrado = intentos
+            val seccion = when {
+                state.tipoRegistro == null || state.tipoActividad.isBlank() -> 1
+                state.nivelSobrecarga !in 0..4 -> 2
+                state.catalogoEstrategias.none { it.idEstrategia == state.idEstrategiaSeleccionada } -> 3
+                state.usoEstrategia && !utilidadNeuroValida(state.resultadoPercibido) -> 4
+                else -> null
             }
+            if (seccion != null) lista.animateScrollToItem(seccion)
         }
     }
 
-    BackHandler(enabled = state.guardando || state.guardadoExitoso) { }
-
-    val disponible = !state.isLoading && !state.cargaFallida && !state.noDisponible
+    BackHandler(enabled = ocupado) { }
     val guardar = {
         intentos++
-        keyboard?.hide()
+        teclado?.hide()
         focus.clearFocus()
         onGuardar()
     }
 
     Scaffold(
         modifier = modifier.fillMaxSize().imePadding(),
-        containerColor = Color(0xFFF6FAF7),
+        containerColor = FondoPantallaMarca,
         contentColor = Brand.Ink,
         topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Surface(shape = CircleShape, color = Color.White) {
-                    IconButton(
-                        onClick = onVolver,
-                        enabled = !state.guardando && !state.guardadoExitoso,
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_form_back),
-                            contentDescription = "Volver",
-                            tint = Brand.Ink,
-                            modifier = Modifier.size(21.dp)
-                        )
-                    }
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text("Neurodesarrollo", style = textoNeuro(12, FontWeight.Medium), color = NeuroAccent)
-                    Text(
-                        if (editando) "Editar Autorregulación" else "Nueva Autorregulación",
-                        style = textoNeuro(20, FontWeight.SemiBold),
-                        color = Brand.Ink
-                    )
-                }
-                Surface(shape = RoundedCornerShape(14.dp), color = NeuroSoft) {
-                    Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
-                        Image(
-                            painter = painterResource(R.drawable.ic_module_neuro),
-                            contentDescription = null,
-                            modifier = Modifier.size(34.dp)
-                        )
-                    }
-                }
-            }
+            CabeceraMarca(if (actualizando) "Editar registro" else "Nuevo registro", "Neurodesarrollo",
+                onVolver, R.drawable.ic_module_neuro, ocupado, NeuroFondo, null, NeuroAcento,
+                tamanoTitulo = 23, tamanoEtiqueta = 15)
         },
         bottomBar = {
-            if (disponible) {
-                Surface(
-                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                    color = Color.White,
-                    border = BorderStroke(1.dp, Brand.Border)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(horizontal = 20.dp, vertical = 12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        ControlesRegistroRapido(registroRapido, habilitado = !state.guardando && !state.guardadoExitoso)
-                        state.errorMsg?.let { ErrorNeuro(it) }
-
-
-                        val shape = RoundedCornerShape(18.dp)
-                        Button(
-                            onClick = guardar,
-                            enabled = !state.guardando && !state.guardadoExitoso,
-                            shape = shape,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color.Transparent,
-                                disabledContainerColor = Color.Transparent,
-                                contentColor = Color.White,
-                                disabledContentColor = Color.White
-                            ),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 52.dp)
-                                .background(Brush.horizontalGradient(listOf(Brand.Teal, Brand.Emerald)), shape)
-                        ) {
-                            when {
-                                state.guardadoExitoso -> Icon(painterResource(R.drawable.ic_home_check), null, Modifier.size(20.dp))
-                                state.guardando -> CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
-                                else -> Icon(painterResource(R.drawable.ic_home_check), null, Modifier.size(20.dp))
-                            }
-                            Spacer(Modifier.width(10.dp))
-                            Text(
-                                text = when {
-                                    state.guardadoExitoso -> if (editando) "Cambios guardados" else "Registro guardado"
-                                    state.guardando -> "Guardando…"
-                                    editando -> "Guardar cambios"
-                                    else -> "Guardar registro"
-                                },
-                                style = textoNeuro(16, FontWeight.SemiBold)
-                            )
-                        }
-                        Text("Se guarda en este dispositivo", style = textoNeuro(12), color = Brand.Muted)
-                    }
+            if (disponible) PieMarca {
+                ControlesRegistroRapido(registroRapido, habilitado = !ocupado)
+                state.errorMsg?.let {
+                    Text(it, style = textoMarca(16), color = Brand.Error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 }
+                AccionMarca(
+                    texto = when {
+                        state.guardadoExitoso -> if (actualizando) "Cambios guardados" else "Registro guardado"
+                        state.guardando -> "Guardando…"
+                        state.registroModificado -> "Recargar registro"
+                        actualizando -> "Guardar cambios"
+                        else -> "Guardar registro"
+                    },
+                    onClick = if (state.registroModificado) onReintentar else guardar,
+                    habilitado = !state.guardadoExitoso,
+                    guardando = state.guardando,
+                    tamanoTexto = 18,
+                    modifier = Modifier.testTag("neuro_guardar").semantics { liveRegion = LiveRegionMode.Polite }
+                )
+                Text("Se guarda en este dispositivo", style = textoMarca(15), color = Brand.Muted)
             } else PieRegistroRapido(registroRapido)
         }
     ) { padding ->
@@ -202,210 +130,105 @@ fun NeuroScreen(
             EstadoRegistro(state.isLoading, state.errorMsg, onReintentar, Modifier.padding(padding))
             return@Scaffold
         }
-
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
+            modifier = Modifier.fillMaxSize().padding(padding),
             state = lista, contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            item(key = "seccion_0") {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        if (editando) "Revisa tu autorregulación" else "Registro de Autorregulación",
-                        style = textoNeuro(25, FontWeight.Bold),
-                        color = Brand.Ink
-                    )
-                    Text(
-                        "Monitorea la sobrecarga sensorial y evalúa tus estrategias.",
-                        style = textoNeuro(14),
-                        color = Brand.Muted
-                    )
+            item(key = "introduccion") {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(if (actualizando) "Revisa tu registro" else "Registra tu día",
+                        style = textoMarca(28, FontWeight.Bold), modifier = Modifier.semantics { heading() })
+                    Text("Elige qué momento quieres recordar y anota cómo te fue.", style = textoMarca(17), color = Brand.Muted)
                 }
             }
-            item(key = "seccion_1") {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PasoNeuro("1", "Actividad")
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = Color.White,
-                        border = BorderStroke(1.dp, Brand.Border)
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("¿Qué estabas haciendo?", style = textoNeuro(13), color = Brand.Muted)
-                            OutlinedTextField(
-                                enabled = !state.guardando && !state.guardadoExitoso,
-                                value = state.tipoActividad,
-                                onValueChange = com.kiberkot.dailysync.ui.components.conActividadSesion(onCambioTipoActividad),
-                                textStyle = textoNeuro(16),
-                                placeholder = { Text("Ej. Estudio intenso, reunión ruidosa", style = textoNeuro(14), color = Color(0xFF7A9389)) },
-                                shape = RoundedCornerShape(18.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedContainerColor = Brand.Field, unfocusedContainerColor = Brand.Field,
-                                    focusedBorderColor = Brand.Teal, unfocusedBorderColor = Brand.Border,
-                                    focusedTextColor = Brand.Ink, unfocusedTextColor = Brand.Ink
-                                ),
-                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
-                                keyboardActions = KeyboardActions(onNext = { focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) }),
-                                modifier = Modifier.fillMaxWidth().testTag("neuro_actividad")
-                                    .semantics { contentDescription = "Actividad o tarea" }
+            item(key = "actividad") {
+                SeccionNeuro(1, "Tu actividad") {
+                    TarjetaMarca {
+                        Text("¿Qué quieres registrar?", style = textoMarca(18, FontWeight.SemiBold))
+                        Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            TipoRegistroNeuro.entries.forEach { tipo ->
+                                OpcionNeuro(
+                                    titulo = tipo.etiqueta, icono = tipo.icono, seleccionada = state.tipoRegistro == tipo,
+                                    editable = editable, onClick = { onSeleccionarTipoRegistro(tipo) },
+                                    modifier = Modifier.testTag("neuro_tipo_" + tipo.clave)
+                                )
+                            }
+                        }
+                        CampoNeuro(
+                            texto = state.tipoActividad, onCambio = onCambioTipoActividad, etiqueta = "Actividad o situación",
+                            ejemplo = state.tipoRegistro?.ejemploActividad ?: "Ej. Preparé una entrega",
+                            testTag = "neuro_actividad", editable = editable
+                        )
+                        HorizontalDivider(color = Brand.Border)
+                        TextButton(onClick = { mostrarContexto = !mostrarContexto }, enabled = editable,
+                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 6.dp)) {
+                            Icon(painterResource(R.drawable.ic_form_note), null, Modifier.size(18.dp), tint = NeuroAcento)
+                            Spacer(Modifier.width(8.dp))
+                            Text(if (mostrarContexto) "Ocultar contexto opcional" else
+                                if (state.contexto.isBlank()) "Añadir contexto opcional" else "Ver contexto opcional",
+                                style = textoMarca(17, FontWeight.Medium), color = NeuroAcento)
+                        }
+                        if (mostrarContexto) CampoNeuro(
+                            texto = state.contexto, onCambio = onCambioContexto, etiqueta = "Contexto (opcional)",
+                            ejemplo = "Ej. Había mucho ruido en la sala", testTag = "neuro_contexto", editable = editable
+                        )
+                    }
+                }
+            }
+            item(key = "sobrecarga") {
+                SeccionNeuro(2, "Sobrecarga") {
+                    if (state.versionEscala == 1) Text(AVISO_ESCALA_ANTERIOR, style = textoMarca(16), color = Brand.Muted)
+                    TarjetaMarca {
+                        PreguntaEscala("¿Cuánta sobrecarga sentiste?", etiquetaSobrecargaNeuro(state.nivelSobrecarga))
+                        NumerosEscalaMarca(
+                            0..4, state.nivelSobrecarga, NeuroFondo, NeuroAcento, habilitada = editable,
+                            etiqueta = { nivel -> "$nivel · " + etiquetaSobrecargaNeuro(nivel) },
+                            onSeleccionar = { nivel ->
+                                focus.clearFocus()
+                                teclado?.hide()
+                                onCambioSobrecarga(nivel)
+                            }
+                        )
+                        ExtremosEscala("Ninguna", "Severa")
+                    }
+                }
+            }
+            item(key = "estrategia") {
+                SeccionNeuro(3, "Estrategia usada") {
+                    TarjetaMarca {
+                        Text("¿Qué hiciste en ese momento?", style = textoMarca(18, FontWeight.SemiBold))
+                        Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            state.catalogoEstrategias.sortedBy { it.idEstrategia != NEURO_SIN_ESTRATEGIA }.forEach { estrategia ->
+                                val id = estrategia.idEstrategia
+                                OpcionNeuro(
+                                    titulo = estrategia.nombreEstrategia, descripcion = descripcionEstrategiaNeuro(id),
+                                    icono = iconoEstrategiaNeuro(id), seleccionada = state.idEstrategiaSeleccionada == id,
+                                    editable = editable, onClick = { onSeleccionarEstrategia(id) },
+                                    modifier = Modifier.testTag("neuro_estrategia_$id")
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            if (state.usoEstrategia) item(key = "utilidad") {
+                SeccionNeuro(4, "Utilidad de la estrategia") {
+                    TarjetaMarca {
+                        PreguntaEscala("¿Cómo te resultó?", etiquetaUtilidadNeuro(state.resultadoPercibido))
+                        Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            NumerosEscalaMarca(
+                                1..5, state.resultadoPercibido, NeuroFondo, NeuroAcento, habilitada = editable,
+                                etiqueta = { nivel -> "$nivel de 5, " + etiquetaUtilidadNeuro(nivel) },
+                                onSeleccionar = onCambioResultado
                             )
-                        }
-                    }
-                }
-            }
-            item(key = "seccion_2") {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PasoNeuro("2", "Sobrecarga sensorial")
-                    if (state.versionEscala == 1) Text(com.kiberkot.dailysync.model.AVISO_ESCALA_ANTERIOR,
-                        style = textoNeuro(13), color = Brand.Muted)
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = Color.White,
-                        border = BorderStroke(1.dp, Brand.Border)
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text("Nivel de sobrecarga", style = textoNeuro(14, FontWeight.Medium), color = Brand.Ink)
-                                Text(com.kiberkot.dailysync.model.etiquetaIntensidad(state.nivelSobrecarga), style = textoNeuro(12, FontWeight.SemiBold), color = NeuroAccent)
-                            }
-                            Row(
-                                Modifier.fillMaxWidth().selectableGroup(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                (0..4).forEach { nivel ->
-                                    val seleccionada = state.nivelSobrecarga == nivel
-                                    Surface(
-                                        shape = RoundedCornerShape(14.dp),
-                                        color = if (seleccionada) NeuroAccent else Color(0xFFF5F7F3),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .heightIn(min = 48.dp)
-                                            .selectable(
-                                                selected = seleccionada,
-                                                enabled = !state.guardando && !state.guardadoExitoso,
-                                                role = Role.RadioButton,
-                                                onClick = { onCambioSobrecarga(nivel) }
-                                            )
-                                    ) {
-                                        Box(Modifier.padding(vertical = 10.dp).clearAndSetSemantics { contentDescription = "Sobrecarga: $nivel de 4: ${com.kiberkot.dailysync.model.etiquetaIntensidad(nivel)}" }, contentAlignment = Alignment.Center) {
-                                            Text(
-                                                "$nivel",
-                                                style = textoNeuro(18, FontWeight.SemiBold),
-                                                color = if (seleccionada) Color.White else Brand.Muted
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Ninguna", style = textoNeuro(12), color = Brand.Muted)
-                                Text("Severa", style = textoNeuro(12), color = Brand.Muted)
-                            }
-                        }
-                    }
-                }
-            }
-            item(key = "seccion_3") {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PasoNeuro("3", "¿Qué estrategia utilizaste?")
-                    Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        state.catalogoEstrategias.forEach { est ->
-                            OpcionEstrategiaNeuro(
-                                estrategia = est,
-                                seleccionada = state.idEstrategiaSeleccionada == est.idEstrategia,
-                                enabled = !state.guardando && !state.guardadoExitoso,
-                                onSelect = { onSeleccionarEstrategia(est.idEstrategia) }
+                            ExtremosEscala("Sin efecto", "Muy útil")
+                            OpcionNeuro(
+                                titulo = etiquetaUtilidadNeuro(NEURO_UTILIDAD_AUN_NO_SE),
+                                seleccionada = state.resultadoPercibido == NEURO_UTILIDAD_AUN_NO_SE,
+                                editable = editable, onClick = { onCambioResultado(NEURO_UTILIDAD_AUN_NO_SE) },
+                                modifier = Modifier.testTag("neuro_utilidad_aun_no")
                             )
-                        }
-                    }
-                }
-            }
-            item(key = "seccion_4") {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PasoNeuro("4", "Entorno (opcional)")
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = Color.White,
-                        border = BorderStroke(1.dp, Brand.Border)
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("¿Qué del entorno influyó en cómo te sentiste?", style = textoNeuro(13), color = Brand.Muted)
-                            OutlinedTextField(
-                                enabled = !state.guardando && !state.guardadoExitoso,
-                                value = state.contexto,
-                                onValueChange = com.kiberkot.dailysync.ui.components.conActividadSesion(onCambioContexto),
-                                textStyle = textoNeuro(16),
-                                minLines = 2,
-                                placeholder = { Text("Ej. Había conversaciones y varias luces parpadeaban", style = textoNeuro(14), color = Color(0xFF7A9389)) },
-                                shape = RoundedCornerShape(18.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedContainerColor = Brand.Field, unfocusedContainerColor = Brand.Field,
-                                    focusedBorderColor = Brand.Teal, unfocusedBorderColor = Brand.Border,
-                                    focusedTextColor = Brand.Ink, unfocusedTextColor = Brand.Ink
-                                ),
-                                modifier = Modifier.fillMaxWidth().testTag("neuro_contexto")
-                                    .semantics { contentDescription = "Contexto o entorno" }
-                            )
-                        }
-                    }
-                }
-            }
-            if (state.usoEstrategia) item(key = "seccion_5") {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PasoNeuro("5", "Utilidad de la estrategia")
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = Color.White,
-                        border = BorderStroke(1.dp, Brand.Border)
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text("¿Qué tan útil resultó la estrategia?", style = textoNeuro(14, FontWeight.Medium), color = Brand.Ink, modifier = Modifier.weight(1f).padding(end = 8.dp))
-                                Text(descripcionEfectividad(state.resultadoPercibido), style = textoNeuro(12, FontWeight.SemiBold), color = Brand.Emerald)
-                            }
-                            Row(
-                                Modifier.fillMaxWidth().selectableGroup(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                (1..5).forEach { nivel ->
-                                    val seleccionada = state.resultadoPercibido == nivel
-                                    Surface(
-                                        shape = RoundedCornerShape(14.dp),
-                                        color = if (seleccionada) Brand.Emerald else Color(0xFFF5F7F3),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .heightIn(min = 48.dp)
-                                            .selectable(
-                                                selected = seleccionada,
-                                                enabled = !state.guardando && !state.guardadoExitoso,
-                                                role = Role.RadioButton,
-                                                onClick = { onCambioResultado(nivel) }
-                                            )
-                                    ) {
-                                        Box(Modifier.padding(vertical = 10.dp).clearAndSetSemantics { contentDescription = "Resultado: $nivel de 5" }, contentAlignment = Alignment.Center) {
-                                            Text(
-                                                "$nivel",
-                                                style = textoNeuro(18, FontWeight.SemiBold),
-                                                color = if (seleccionada) Color.White else Brand.Muted
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Sin efecto", style = textoNeuro(12), color = Brand.Muted)
-                                Text("Muy efectiva", style = textoNeuro(12), color = Brand.Muted)
-                            }
                         }
                     }
                 }
@@ -415,114 +238,94 @@ fun NeuroScreen(
 }
 
 @Composable
-private fun PasoNeuro(numero: String, titulo: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Surface(shape = CircleShape, color = NeuroSoft) {
-            Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
-                Text(numero, style = textoNeuro(12, FontWeight.SemiBold), color = NeuroAccent)
+private fun SeccionNeuro(numero: Int, titulo: String, contenido: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            Surface(shape = CircleShape, color = NeuroFondo, modifier = Modifier.clearAndSetSemantics { }) {
+                Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+                    Text(numero.toString(), style = textoMarca(15, FontWeight.SemiBold), color = NeuroAcento)
+                }
             }
+            Text(titulo, style = textoMarca(20, FontWeight.SemiBold), modifier = Modifier.semantics { heading() })
         }
-        Text(titulo, style = textoNeuro(17, FontWeight.SemiBold), color = Brand.Ink)
+        contenido()
     }
 }
 
 @Composable
-private fun OpcionEstrategiaNeuro(
-    estrategia: CatalogoNeuroEntity,
-    seleccionada: Boolean,
-    enabled: Boolean,
-    onSelect: () -> Unit
+private fun CampoNeuro(
+    texto: String, onCambio: (String) -> Unit, etiqueta: String, ejemplo: String,
+    testTag: String, editable: Boolean
 ) {
-    val descripcion = when (estrategia.idEstrategia) {
-        1 -> "Reduce los estímulos o busca un espacio más tranquilo."
-        2 -> "Divide la actividad en pasos pequeños y manejables."
-        3 -> "Una pausa para llevar la atención a la respiración."
-        4 -> "Organiza los pasos con una lista o recordatorios visuales."
-        else -> "Registra cómo te ayudó esta estrategia."
-    }
+    val focus = LocalFocusManager.current
+    Text(etiqueta, style = textoMarca(16, FontWeight.SemiBold), modifier = Modifier.clearAndSetSemantics {})
+    OutlinedTextField(
+        value = texto, onValueChange = conActividadSesion(onCambio), enabled = editable,
+        placeholder = { Text(ejemplo, style = textoMarca(17), color = Brand.Muted) },
+        textStyle = textoMarca(18), shape = RoundedCornerShape(16.dp),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = Brand.Field, unfocusedContainerColor = Brand.Field,
+            focusedBorderColor = NeuroAcento, unfocusedBorderColor = Brand.Border,
+            focusedTextColor = Brand.Ink, unfocusedTextColor = Brand.Ink
+        ),
+        modifier = Modifier.fillMaxWidth().testTag(testTag).semantics { contentDescription = etiqueta }
+    )
+}
 
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = if (seleccionada) NeuroSoft else Color.White,
-        border = BorderStroke(if (seleccionada) 1.5.dp else 1.dp, if (seleccionada) NeuroAccent else Brand.Border),
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(selected = seleccionada, enabled = enabled, role = Role.RadioButton, onClick = onSelect)
-            .testTag("neuro_estrategia_${estrategia.idEstrategia}")
-    ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFFD6E8F6)) {
-                Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
-                    Image(
-                        painter = painterResource(R.drawable.ic_module_neuro),
-                        contentDescription = null,
-                        modifier = Modifier.size(30.dp)
-                    )
-                }
-            }
-
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = "Autorregulación",
-                    style = textoNeuro(12, FontWeight.SemiBold),
-                    color = NeuroAccent
-                )
-                Text(
-                    text = estrategia.nombreEstrategia,
-                    style = textoNeuro(15, FontWeight.SemiBold),
-                    color = if (seleccionada) NeuroAccent else Brand.Ink
-                )
-                Text(
-                    text = descripcion,
-                    style = textoNeuro(12),
-                    color = Brand.Muted
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .size(20.dp)
-                    .background(if (seleccionada) NeuroAccent else Color.White, CircleShape)
-                    .border(1.dp, if (seleccionada) NeuroAccent else Color(0xFFCADCD2), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                if (seleccionada) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_home_check),
-                        contentDescription = null,
-                        modifier = Modifier.size(12.dp),
-                        tint = Color.White
-                    )
-                }
-            }
-        }
+@Composable
+private fun PreguntaEscala(pregunta: String, respuesta: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(pregunta, style = textoMarca(18, FontWeight.SemiBold))
+        Text(respuesta, style = textoMarca(16, FontWeight.Medium), color = NeuroAcento,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
 }
 
 @Composable
-private fun ErrorNeuro(mensaje: String) {
-    Text(mensaje, style = textoNeuro(12), color = Brand.Error,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+private fun ExtremosEscala(minimo: String, maximo: String) {
+    Row(Modifier.fillMaxWidth().clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(minimo, style = textoMarca(15), color = Brand.Muted, modifier = Modifier.weight(1f))
+        Text(maximo, style = textoMarca(15), color = Brand.Muted, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+    }
 }
 
-private fun descripcionNivel(valor: Int) = when (valor) {
-    1 -> "Baja"
-    2 -> "Leve"
-    3 -> "Moderada"
-    4 -> "Alta"
-    5 -> "Extrema"
-    else -> "Elige nivel"
-}
-
-private fun descripcionEfectividad(valor: Int) = when (valor) {
-    1 -> "Sin efecto"
-    2 -> "Poco útil"
-    3 -> "Moderada"
-    4 -> "Efectiva"
-    5 -> "Muy efectiva"
-    else -> "Elige nivel"
+@Composable
+private fun OpcionNeuro(
+    titulo: String,
+    seleccionada: Boolean,
+    editable: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    descripcion: String? = null,
+    @DrawableRes icono: Int? = null
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (seleccionada) NeuroFondo else Brand.Field,
+        border = BorderStroke(1.dp, if (seleccionada) NeuroAcento else Brand.Border),
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .selectable(selected = seleccionada, enabled = editable, role = Role.RadioButton, onClick = onClick)
+    ) {
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            icono?.let { recurso ->
+                Surface(shape = RoundedCornerShape(9.dp), color = if (seleccionada) Brand.Field else NeuroFondo) {
+                    Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
+                        Image(painterResource(recurso), null, Modifier.size(22.dp))
+                    }
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(titulo, style = textoMarca(17, FontWeight.SemiBold), color = Brand.Ink)
+                descripcion?.let { Text(it, style = textoMarca(15), color = Brand.Muted) }
+            }
+            RadioButton(
+                selected = seleccionada, onClick = null, enabled = editable,
+                modifier = Modifier.clearAndSetSemantics {},
+                colors = RadioButtonDefaults.colors(selectedColor = NeuroAcento, unselectedColor = Brand.Muted)
+            )
+        }
+    }
 }

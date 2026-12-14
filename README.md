@@ -86,3 +86,17 @@ La ejecución posterior terminó con `BUILD SUCCESSFUL`. Los cuatro informes XML
 
 ## Estructura Documental
 La documentación detallada del proyecto (Contexto, Requerimientos, Alcance, Modelo Relacional, Mockups y Evidencias) se encuentra centralizada en la carpeta de Google Drive correspondiente a la asignatura: `Kiber Kot – Lemac DataLab – 003D`.
+
+## Neurodesarrollo, Adicciones e historial
+
+Cada cuenta tiene un registro activo por día en cada uno de estos dos módulos. Si ya existe, el formulario abre ese registro para editarlo. Las correcciones guardan la versión anterior y el borrado conserva su propia versión. Si la base antigua tenía varias entradas el mismo día, conserva la más reciente en el historial y las demás se pueden consultar desde **Versiones anteriores** en el detalle.
+
+En **Historial** puedes exportar los registros de los filtros activos a PDF y abrir el selector de compartir de Android. **Evolución** muestra la intensidad de los últimos 7 o 30 días en Neurodesarrollo y Adicciones. Los días sin registros se distinguen del valor 0.
+
+### Sincronización local de prueba
+
+Inicia el servidor con **node backend/server.mjs** y usa la cuenta demo en DailySync Dev. La app intenta sincronizar ambos módulos al abrir sesión, recuperar la conexión o guardar. También puedes usar **Historial → Sincronizar registros**. Node conserva las versiones en **backend/.sync/registros.json**, que está excluido de Git. Room elige la última modificación, incluidos los borrados.
+
+- **Celular por USB:** ejecuta **adb -d reverse tcp:8080 tcp:8080** y compila con **.\gradlew.bat :app:assembleDebug -Pdailysync.devUsb=true**. Puedes definir **dailysync.devUsb=true** en el gradle.properties del usuario para usarlo desde Android Studio.
+- **Otras cuentas ficticias:** configura **DAILYSYNC_SYNC_ACCOUNTS** con un objeto JSON que contenga los identificadores y contraseñas de prueba configurados en los dispositivos. La cuenta demo se habilita por defecto únicamente al escuchar en loopback.
+- **Release:** la sincronización se habilita si compilas con **-Pdailysync.syncBaseUrl=https://servidor-de-prueba/**. El catálogo DBT usa su configuración independiente.

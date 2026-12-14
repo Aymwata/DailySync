@@ -11,6 +11,7 @@ import com.google.gson.Gson
 import com.kiberkot.dailysync.data.local.dao.DailySyncDao
 import com.kiberkot.dailysync.data.remote.HabilidadDbtDto
 import com.kiberkot.dailysync.data.remote.aCatalogoDbt
+import com.kiberkot.dailysync.model.EstrategiaNeuroBase
 
 // --- IMPORTS EXPLÍCITOS DE ENTIDADES ---
 import com.kiberkot.dailysync.data.local.entities.UsuarioPruebaEntity
@@ -22,6 +23,7 @@ import com.kiberkot.dailysync.data.local.entities.CatalogoNeuroEntity
 import com.kiberkot.dailysync.data.local.entities.RegistroNeuroEntity
 import com.kiberkot.dailysync.data.local.entities.CatalogoAdiccionEntity
 import com.kiberkot.dailysync.data.local.entities.RegistroAdiccionEntity
+import com.kiberkot.dailysync.data.local.entities.RegistroDiarioVersionEntity
 @Database(
     entities = [
         UsuarioPruebaEntity::class,
@@ -32,9 +34,10 @@ import com.kiberkot.dailysync.data.local.entities.RegistroAdiccionEntity
         CatalogoNeuroEntity::class,
         RegistroNeuroEntity::class,
         CatalogoAdiccionEntity::class,
-        RegistroAdiccionEntity::class
+        RegistroAdiccionEntity::class,
+        RegistroDiarioVersionEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -60,6 +63,8 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_5_6 = migracionRegistrosDiarios
+
         const val USUARIO_DEMO = "usr_demo_01"
 
         val catalogoAnimoInicial = listOf(
@@ -75,20 +80,17 @@ abstract class AppDatabase : RoomDatabase() {
             CatalogoAnimoEntity(18, "Preocupado")
         )
 
-        val catalogoNeuroInicial = listOf(
-            CatalogoNeuroEntity(1, "Pausa sensorial / Aislamiento acústico"),
-            CatalogoNeuroEntity(2, "Desglose en microtareas (Pomodoro)"),
-            CatalogoNeuroEntity(3, "Respiración cuadrada 4x4"),
-            CatalogoNeuroEntity(4, "Uso de apoyos visuales / Checklist"),
-            CatalogoNeuroEntity(com.kiberkot.dailysync.model.NEURO_SIN_ESTRATEGIA, "No usé una estrategia")
-        )
+        val catalogoNeuroInicial = EstrategiaNeuroBase.entries.map { estrategia ->
+            CatalogoNeuroEntity(estrategia.id, estrategia.etiqueta)
+        }
 
         val catalogoAdiccionInicial = listOf(
             CatalogoAdiccionEntity(idAccionProtectora = 1, nombreAccion = "Surfear el impulso (Urge Surfing - 10 min)"),
             CatalogoAdiccionEntity(idAccionProtectora = 2, nombreAccion = "Contacto con red de apoyo"),
             CatalogoAdiccionEntity(idAccionProtectora = 3, nombreAccion = "Cambio de entorno / Actividad física breve"),
             CatalogoAdiccionEntity(idAccionProtectora = 4, nombreAccion = "Distracción cognitiva inmediata"),
-            CatalogoAdiccionEntity(idAccionProtectora = 5, nombreAccion = "Otra (especificar)")
+            CatalogoAdiccionEntity(idAccionProtectora = 5, nombreAccion = "Otra (especificar)"),
+            CatalogoAdiccionEntity(idAccionProtectora = 6, nombreAccion = "No usé una acción protectora")
         )
         @Volatile
         private var INSTANCE: AppDatabase? = null
@@ -100,7 +102,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "dailysync_offline_db"
                 )
-                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .addCallback(PrepopulateCallback(context.applicationContext))
                     .build()
                     .also { INSTANCE = it }

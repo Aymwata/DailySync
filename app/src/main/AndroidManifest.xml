@@ -4,6 +4,7 @@
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application
         android:allowBackup="true"
@@ -14,6 +15,15 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.DailySync">
+        <provider
+            android:name=".ui.historial.HistorialPdfFileProvider"
+            android:authorities="${applicationId}.historial.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/historial_pdf_paths" />
+        </provider>
         <receiver android:name=".reminders.RecordatorioReceiver" android:exported="false" />
         <receiver android:name=".reminders.ReprogramarRecordatoriosReceiver" android:exported="false">
             <intent-filter>

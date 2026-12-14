@@ -69,6 +69,7 @@ fun RegistroRapidoScreen(usuarioId: String, onFinalizar: () -> Unit) {
                     if (state.guardadoExitoso) { delay(1000); avanzar(2) }
                 }
                 NeuroScreen(state = state, onCambioTipoActividad = vm::cambiarTipoActividad,
+                    onSeleccionarTipoRegistro = vm::seleccionarTipoRegistro,
                     onCambioSobrecarga = vm::cambiarNivelSobrecarga, onSeleccionarEstrategia = vm::seleccionarEstrategia,
                     onCambioContexto = vm::cambiarContexto, onCambioResultado = vm::cambiarResultadoPercibido,
                     onGuardar = { vm.guardarRegistro(usuarioId) }, onReintentar = { vm.cargar(usuarioId) },

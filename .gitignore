@@ -39,3 +39,6 @@ local.properties
 *.keystore
 *.dpapi
 keystore.properties
+
+# Almacenamiento del backend mock para el historial sintético
+/backend/.sync/

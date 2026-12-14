@@ -7,16 +7,24 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-val catalogoDbtUrl = providers.gradleProperty("dailysync.dbtBaseUrl").orNull?.trim()?.takeIf { it.isNotEmpty() }
-    ?.let { valor ->
+fun urlBaseHttps(propiedad: String): String? =
+    providers.gradleProperty(propiedad).orNull?.trim()?.takeIf { it.isNotEmpty() }?.let { valor ->
         val uri = URI(valor)
         require(uri.scheme == "https" && uri.host != null && uri.userInfo == null &&
             uri.query == null && uri.fragment == null) {
-            "dailysync.dbtBaseUrl debe ser una URL base HTTPS sin credenciales, consultas ni fragmentos."
+            "$propiedad debe ser una URL base HTTPS sin credenciales, consultas ni fragmentos."
         }
         uri.toASCIIString().trimEnd('/') + "/"
     }
 
+val catalogoDbtUrl = urlBaseHttps("dailysync.dbtBaseUrl")
+val registrosUrl = urlBaseHttps("dailysync.syncBaseUrl")
+val servidorDebug = if (providers.gradleProperty("dailysync.devUsb").orNull == "true") {
+    "http://127.0.0.1:8080/"
+} else {
+    "http://10.0.2.2:8080/"
+}
+val rutaRegistros = "api/v1/registros/sincronizar"
 val rutaCatalogoDbt = "api/v1/catalogos/dbt"
 val catalogoDbtPublicado =
     "https://raw.githubusercontent.com/Aymwata/DailySync/main/app/src/main/assets/catalogo_dbt.json"
@@ -41,6 +49,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         val endpointRelease = catalogoDbtUrl?.plus(rutaCatalogoDbt) ?: catalogoDbtPublicado
         buildConfigField("String", "DBT_ENDPOINT", "\"$endpointRelease\"")
+        val endpointRegistros = registrosUrl?.plus(rutaRegistros).orEmpty()
+        buildConfigField("String", "REGISTROS_ENDPOINT", "\"$endpointRegistros\"")
     }
 
     signingConfigs {
@@ -61,8 +71,10 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-dev"
             resValue("string", "app_name", "DailySync Dev")
-            val endpointDebug = (catalogoDbtUrl ?: "http://10.0.2.2:8080/") + rutaCatalogoDbt
+            val endpointDebug = (catalogoDbtUrl ?: servidorDebug) + rutaCatalogoDbt
             buildConfigField("String", "DBT_ENDPOINT", "\"$endpointDebug\"")
+            val endpointRegistros = (registrosUrl ?: servidorDebug) + rutaRegistros
+            buildConfigField("String", "REGISTROS_ENDPOINT", "\"$endpointRegistros\"")
         }
         release {
             isDefault = true

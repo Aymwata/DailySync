@@ -37,6 +37,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kiberkot.dailysync.R
 import com.kiberkot.dailysync.data.local.entities.CatalogoAdiccionEntity
+import com.kiberkot.dailysync.model.ADICCION_OTRA_ACCION
+import com.kiberkot.dailysync.model.ADICCION_OTRO_DESENCADENANTE
+import com.kiberkot.dailysync.model.ADICCION_SIN_ACCION
+import com.kiberkot.dailysync.model.AVISO_ESCALA_ANTERIOR
+import com.kiberkot.dailysync.model.CampoAdiccion
+import com.kiberkot.dailysync.model.DESENCADENANTES_ADICCION
+import com.kiberkot.dailysync.model.ESTADOS_OBJETIVO
+import com.kiberkot.dailysync.model.etiquetaImpulso
+import com.kiberkot.dailysync.model.textoNivelImpulso
 import com.kiberkot.dailysync.ui.components.EstadoRegistro
 import com.kiberkot.dailysync.ui.theme.DailySyncBrand as Brand
 import com.kiberkot.dailysync.viewmodel.AdiccionUiState
@@ -75,16 +84,20 @@ fun AdiccionScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     var intentos by remember { mutableIntStateOf(0) }
     var errorMostrado by remember { mutableIntStateOf(0) }
-    LaunchedEffect(intentos, state.errorMsg) {
-        if (intentos > errorMostrado && state.errorMsg != null) {
+    LaunchedEffect(intentos, state.campoError) {
+        val campo = state.campoError
+        if (intentos > errorMostrado && campo != null) {
             errorMostrado = intentos
-            when {
-                state.desencadenante.isBlank() -> lista.animateScrollToItem(2)
-                state.idAccionSeleccionada == null -> lista.animateScrollToItem(3)
+            val indice = when (campo) {
+                CampoAdiccion.IMPULSO -> 1
+                CampoAdiccion.DESENCADENANTE -> 2
+                CampoAdiccion.ACCION -> 3
+                CampoAdiccion.OBJETIVO -> if (state.tieneImpulso) 4 else 2
             }
+            lista.animateScrollToItem(indice)
         }
     }
-    val opcionesObjetivo = com.kiberkot.dailysync.viewmodel.ESTADOS_OBJETIVO
+    val esEdicion = editando || state.editando
 
     if (state.mostrarApoyo) AvisoApoyoAdiccion(onCerrarApoyo)
 
@@ -126,9 +139,9 @@ fun AdiccionScreen(
                     }
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text("Adicciones y Craving", style = textoAdiccion(12, FontWeight.Medium), color = AdiccionAccent)
+                    Text("Adicciones", style = textoAdiccion(12, FontWeight.Medium), color = AdiccionAccent)
                     Text(
-                        if (editando) "Editar registro" else "Nuevo registro",
+                        if (esEdicion) "Editar registro" else "Nuevo registro",
                         style = textoAdiccion(20, FontWeight.SemiBold),
                         color = Brand.Ink
                     )
@@ -165,7 +178,7 @@ fun AdiccionScreen(
 
                         val shape = RoundedCornerShape(18.dp)
                         Button(
-                            onClick = guardar,
+                            onClick = if (state.requiereRecarga) onReintentar else guardar,
                             enabled = !state.guardando && !state.guardadoExitoso,
                             shape = shape,
                             colors = ButtonDefaults.buttonColors(
@@ -188,9 +201,10 @@ fun AdiccionScreen(
                             Spacer(Modifier.width(10.dp))
                             Text(
                                 text = when {
-                                    state.guardadoExitoso -> if (editando) "Cambios guardados" else "Registro guardado"
+                                    state.guardadoExitoso -> if (esEdicion) "Cambios guardados" else "Registro guardado"
                                     state.guardando -> "Guardando…"
-                                    editando -> "Guardar cambios"
+                                    state.requiereRecarga -> "Volver a cargar"
+                                    esEdicion -> "Guardar cambios"
                                     else -> "Guardar registro"
                                 },
                                 style = textoAdiccion(16, FontWeight.SemiBold)
@@ -217,12 +231,12 @@ fun AdiccionScreen(
             item(key = "seccion_0") {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        if (editando) "Revisa tu registro de impulsos" else "Registro de Impulsos",
+                        if (esEdicion) "Revisa tu registro de impulsos" else "Registro de impulsos",
                         style = textoAdiccion(25, FontWeight.Bold),
                         color = Brand.Ink
                     )
                     Text(
-                        "Monitorea el craving y registra las acciones protectoras aplicadas.",
+                        "Anota lo que sentiste y cómo te fue con tu objetivo.",
                         style = textoAdiccion(14),
                         color = Brand.Muted
                     )
@@ -230,8 +244,8 @@ fun AdiccionScreen(
             }
             item(key = "seccion_1") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PasoAdiccion("1", "Ajusta el nivel de impulso")
-                    if (state.versionEscala == 1) Text(com.kiberkot.dailysync.model.AVISO_ESCALA_ANTERIOR,
+                    PasoAdiccion("1", "¿Sentiste algún impulso?")
+                    if (state.versionEscala == 1) Text(AVISO_ESCALA_ANTERIOR,
                         style = textoAdiccion(13), color = Brand.Muted)
                     Surface(
                         shape = RoundedCornerShape(24.dp),
@@ -246,7 +260,7 @@ fun AdiccionScreen(
                             ) {
                                 Text("Intensidad del impulso", style = textoAdiccion(14, FontWeight.Medium), color = Brand.Ink, modifier = Modifier.weight(1f).padding(end = 8.dp))
                                 Text(
-                                    com.kiberkot.dailysync.model.textoIntensidad(state.nivelImpulso, 2),
+                                    textoNivelImpulso(state.nivelImpulso, 2),
                                     style = textoAdiccion(12, FontWeight.SemiBold),
                                     color = AdiccionRed
                                 )
@@ -264,7 +278,7 @@ fun AdiccionScreen(
                                                         role = Role.RadioButton, onClick = { onCambioImpulso(nivel) })
                                                     .testTag("adiccion_impulso_$nivel")) {
                                                 Box(Modifier.padding(vertical = 10.dp).clearAndSetSemantics {
-                                                    contentDescription = "Impulso: $nivel de 4: ${com.kiberkot.dailysync.model.etiquetaIntensidad(nivel)}"
+                                                    contentDescription = "${etiquetaImpulso(nivel)}, $nivel de 4"
                                                 }, contentAlignment = Alignment.Center) {
                                                     Text("$nivel", style = textoAdiccion(18, FontWeight.SemiBold),
                                                         color = if (seleccionada) Color.White else AdiccionAccent)
@@ -275,14 +289,14 @@ fun AdiccionScreen(
                                 }
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Sin síntomas (0)", style = textoAdiccion(12), color = Brand.Muted)
+                                Text("Sin impulso (0)", style = textoAdiccion(12), color = Brand.Muted)
                                 Text("Severa (4)", style = textoAdiccion(12), color = Brand.Muted)
                             }
                         }
                     }
                 }
             }
-            item(key = "seccion_2") {
+            if (state.tieneImpulso) item(key = "seccion_2") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     PasoAdiccion("2", "Identifica el desencadenante")
                     Surface(
@@ -293,8 +307,8 @@ fun AdiccionScreen(
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("¿Qué estaba pasando cuando apareció el impulso?", style = textoAdiccion(13), color = Brand.Muted)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                com.kiberkot.dailysync.viewmodel.DESENCADENANTES_ADICCION.forEach { opcion ->
-                                    FilterChip(selected = if (opcion == "Otro (especificar)") state.otroDesencadenante
+                                DESENCADENANTES_ADICCION.forEach { opcion ->
+                                    FilterChip(selected = if (opcion == ADICCION_OTRO_DESENCADENANTE) state.otroDesencadenante
                                         else !state.otroDesencadenante && state.desencadenante == opcion,
                                         onClick = { onSeleccionarDesencadenante(opcion) },
                                         enabled = !state.guardando && !state.guardadoExitoso,
@@ -303,6 +317,7 @@ fun AdiccionScreen(
                             }
                             if (state.otroDesencadenante) OutlinedTextField(
                                 enabled = !state.guardando && !state.guardadoExitoso,
+                                isError = state.campoError == CampoAdiccion.DESENCADENANTE,
                                 value = state.desencadenante,
                                 onValueChange = com.kiberkot.dailysync.ui.components.conActividadSesion(onCambioDesencadenante),
                                 textStyle = textoAdiccion(16),
@@ -322,7 +337,7 @@ fun AdiccionScreen(
                     }
                 }
             }
-            item(key = "seccion_3") {
+            if (state.tieneImpulso) item(key = "seccion_3") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     PasoAdiccion("3", "¿Qué hiciste frente al impulso?")
                     Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -335,9 +350,10 @@ fun AdiccionScreen(
                             )
                         }
                     }
-                    if (state.idAccionSeleccionada == 5) OutlinedTextField(
+                    if (state.idAccionSeleccionada == ADICCION_OTRA_ACCION) OutlinedTextField(
                         value = state.otraAccion, onValueChange = com.kiberkot.dailysync.ui.components.conActividadSesion(onCambioOtraAccion),
                         enabled = !state.guardando && !state.guardadoExitoso,
+                        isError = state.campoError == CampoAdiccion.ACCION,
                         label = { Text("Otra acción protectora") },
                         supportingText = { Text("Especifica entre 3 y 250 caracteres") },
                         shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth(),
@@ -346,21 +362,21 @@ fun AdiccionScreen(
             }
             item(key = "seccion_4") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PasoAdiccion("4", "Tu objetivo")
+                    PasoAdiccion(if (state.tieneImpulso) "4" else "2", "Tu objetivo")
                     Surface(
                         shape = RoundedCornerShape(24.dp),
                         color = Color.White,
                         border = BorderStroke(1.dp, Brand.Border)
                     ) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("Objetivo de prueba de tu perfil", style = textoAdiccion(13), color = Brand.Muted)
+                            Text("Objetivo de tu perfil", style = textoAdiccion(13), color = Brand.Muted)
                             Text(state.objetivoPersonal, style = textoAdiccion(15, FontWeight.SemiBold), color = Brand.Ink)
-                            Text("¿En qué medida cumpliste tu objetivo hoy?", style = textoAdiccion(13), color = Brand.Muted)
+                            Text("¿En qué medida cumpliste tu objetivo?", style = textoAdiccion(13), color = Brand.Muted)
                             Column(
                                 Modifier.fillMaxWidth().selectableGroup(),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                opcionesObjetivo.forEach { opcion ->
+                                ESTADOS_OBJETIVO.forEach { opcion ->
                                     val seleccionada = state.estadoObjetivo == opcion
                                     Surface(
                                         shape = RoundedCornerShape(14.dp),
@@ -417,7 +433,8 @@ private fun OpcionAccionAdiccion(
         2 -> "Busca compañía o conversación en tu red de apoyo."
         3 -> "Registra si cambiar de lugar o actividad te ayudó."
         4 -> "Lleva la atención a una tarea distinta durante un momento."
-        else -> "Registra cómo te ayudó esta acción."
+        ADICCION_OTRA_ACCION -> "Describe qué hiciste."
+        else -> null
     }
 
     Surface(
@@ -445,21 +462,15 @@ private fun OpcionAccionAdiccion(
             }
 
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = "Acción protectora",
-                    style = textoAdiccion(12, FontWeight.SemiBold),
-                    color = AdiccionAccent
-                )
+                if (accion.idAccionProtectora != ADICCION_SIN_ACCION) {
+                    Text("Acción protectora", style = textoAdiccion(12, FontWeight.SemiBold), color = AdiccionAccent)
+                }
                 Text(
                     text = accion.nombreAccion,
                     style = textoAdiccion(15, FontWeight.SemiBold),
                     color = if (seleccionada) AdiccionAccent else Brand.Ink
                 )
-                Text(
-                    text = descripcion,
-                    style = textoAdiccion(12),
-                    color = Brand.Muted
-                )
+                if (descripcion != null) Text(descripcion, style = textoAdiccion(12), color = Brand.Muted)
             }
 
             Box(

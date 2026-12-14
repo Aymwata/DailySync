@@ -11,6 +11,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +28,16 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.kiberkot.dailysync.model.AmbitoRegistro
+import com.kiberkot.dailysync.data.local.AppDatabase
+import com.kiberkot.dailysync.data.repository.AMBITO_DIARIO_NEURO
+import com.kiberkot.dailysync.data.repository.AMBITO_DIARIO_ADICCIONES
+import com.kiberkot.dailysync.data.repository.RegistrosDiariosRepository
+import com.kiberkot.dailysync.data.repository.cambiosDeRed
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import com.kiberkot.dailysync.ui.adiccion.AdiccionScreen
 import com.kiberkot.dailysync.ui.adiccion.DetalleAdiccionScreen
 import com.kiberkot.dailysync.ui.dbt.CatalogoDbtScreen
@@ -154,6 +168,24 @@ private fun NavegacionSesion(usuarioId: String, onCerrarSesion: () -> Unit,
     consentimiento: ConsentimientoUiState) {
     val navController = rememberNavController()
     val context = LocalContext.current
+    val diarios = remember(context.applicationContext) { RegistrosDiariosRepository(AppDatabase.getDatabase(context)) }
+    val cicloDeVida = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(usuarioId, cicloDeVida) {
+        if (RegistrosDiariosRepository.disponible) {
+            cicloDeVida.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                merge(cambiosDeRed(context), diarios.observarPendientes(usuarioId).filter { it > 0 }.map { Unit })
+                    .conflate().collect {
+                        try {
+                            diarios.sincronizar(usuarioId)
+                        } catch (error: CancellationException) {
+                            throw error
+                        } catch (_: Exception) {
+                            // Los cambios quedan en Room para el próximo intento.
+                        }
+                    }
+            }
+        }
+    }
     NavHost(navController = navController, startDestination = Destinos.HOME,
         enterTransition = { entradaRapida() }, exitTransition = { ExitTransition.None },
         // Regreso inmediato: una pantalla que sale no debe tapar los toques del Home.
@@ -274,6 +306,7 @@ private fun NavegacionSesion(usuarioId: String, onCerrarSesion: () -> Unit,
                 NeuroScreen(
                     state = neuroUiState,
                     editando = editando,
+                    onSeleccionarTipoRegistro = neuroViewModel::seleccionarTipoRegistro,
                     onCambioTipoActividad = neuroViewModel::cambiarTipoActividad,
                     onCambioSobrecarga = neuroViewModel::cambiarNivelSobrecarga,
                     onSeleccionarEstrategia = neuroViewModel::seleccionarEstrategia,
@@ -297,8 +330,13 @@ private fun NavegacionSesion(usuarioId: String, onCerrarSesion: () -> Unit,
                 neuroViewModel.cargar(usuarioId, id, soloLectura = true)
             }
 
+            val dia = neuroUiState.fechaHora.take(10)
+            val versiones by remember(diarios, usuarioId, dia) {
+                diarios.observarVersionesAnteriores(usuarioId, AMBITO_DIARIO_NEURO, dia)
+            }.collectAsStateWithLifecycle(initialValue = emptyList())
             DetalleNeuroScreen(
                 state = neuroUiState,
+                versiones = versiones,
                 onReintentar = { neuroViewModel.cargar(usuarioId, id, soloLectura = true) },
                 onEditar = { navController.navegarDesde(entrada, Destinos.crearRutaEditarNeuro(id)) },
                 onVolver = { navController.volverDesde(entrada) }
@@ -353,8 +391,13 @@ private fun NavegacionSesion(usuarioId: String, onCerrarSesion: () -> Unit,
                 adiccionViewModel.cargar(usuarioId, id, soloLectura = true)
             }
 
+            val dia = adiccionUiState.fechaHora.take(10)
+            val versiones by remember(diarios, usuarioId, dia) {
+                diarios.observarVersionesAnteriores(usuarioId, AMBITO_DIARIO_ADICCIONES, dia)
+            }.collectAsStateWithLifecycle(initialValue = emptyList())
             DetalleAdiccionScreen(
                 state = adiccionUiState,
+                versiones = versiones,
                 onReintentar = { adiccionViewModel.cargar(usuarioId, id, soloLectura = true) },
                 onEditar = { navController.navegarDesde(entrada, Destinos.crearRutaEditarAdiccion(id)) },
                 onVolver = { navController.volverDesde(entrada) }
@@ -392,6 +435,7 @@ private fun NavegacionSesion(usuarioId: String, onCerrarSesion: () -> Unit,
                 onSolicitarEliminar = historialViewModel::solicitarEliminacion,
                 onCancelarEliminar = historialViewModel::cancelarEliminacion,
                 onConfirmarEliminar = historialViewModel::confirmarEliminacion,
+                onSincronizar = historialViewModel::sincronizar.takeIf { RegistrosDiariosRepository.disponible },
                 onReintentar = { historialViewModel.cargar(usuarioId) },
                 onVolver = { navController.popBackStack(route = Destinos.HOME, inclusive = false) }
             )

@@ -2,6 +2,8 @@ package com.kiberkot.dailysync.data.local.dao
 
 import androidx.room.*
 import com.kiberkot.dailysync.data.local.entities.*
+import com.kiberkot.dailysync.data.repository.RegistroDiarioVersion
+import com.kiberkot.dailysync.data.repository.RegistrosDiariosTransacciones
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -18,8 +20,8 @@ interface DailySyncDao {
     @Query("""SELECT EXISTS (
         SELECT 1 FROM REGISTRO_ANIMO WHERE id_usuario = :usuarioId AND fecha_hora >= :desde AND fecha_hora < :hasta
         UNION ALL SELECT 1 FROM REGISTRO_DBT WHERE id_usuario = :usuarioId AND fecha_hora >= :desde AND fecha_hora < :hasta
-        UNION ALL SELECT 1 FROM REGISTRO_NEURO WHERE id_usuario = :usuarioId AND fecha_hora >= :desde AND fecha_hora < :hasta
-        UNION ALL SELECT 1 FROM REGISTRO_ADICCION WHERE id_usuario = :usuarioId AND fecha_hora >= :desde AND fecha_hora < :hasta
+        UNION ALL SELECT 1 FROM REGISTRO_NEURO WHERE eliminado = 0 AND id_usuario = :usuarioId AND fecha_hora >= :desde AND fecha_hora < :hasta
+        UNION ALL SELECT 1 FROM REGISTRO_ADICCION WHERE eliminado = 0 AND id_usuario = :usuarioId AND fecha_hora >= :desde AND fecha_hora < :hasta
     )""")
     suspend fun tieneRegistroEnPeriodo(usuarioId: String, desde: String, hasta: String): Boolean
 
@@ -32,10 +34,10 @@ interface DailySyncDao {
             WHERE id_usuario = :usuarioId AND fecha_hora >= :desde AND fecha_hora < :hasta
             UNION ALL
             SELECT substr(fecha_hora, 1, 10) AS fecha FROM REGISTRO_NEURO
-            WHERE id_usuario = :usuarioId AND fecha_hora >= :desde AND fecha_hora < :hasta
+            WHERE eliminado = 0 AND id_usuario = :usuarioId AND fecha_hora >= :desde AND fecha_hora < :hasta
             UNION ALL
             SELECT substr(fecha_hora, 1, 10) AS fecha FROM REGISTRO_ADICCION
-            WHERE id_usuario = :usuarioId AND fecha_hora >= :desde AND fecha_hora < :hasta
+            WHERE eliminado = 0 AND id_usuario = :usuarioId AND fecha_hora >= :desde AND fecha_hora < :hasta
         ) GROUP BY fecha ORDER BY fecha
     """)
     fun observarActividadDiaria(usuarioId: String, desde: String, hasta: String): Flow<List<ActividadDiaria>>
@@ -63,14 +65,14 @@ interface DailySyncDao {
         impulso: Int, desencadenante: String, objetivo: String, otraAccion: String? = null): Int
 
     // --- CONSULTAS Y ACTUALIZACIÓN NEURODESARROLLO ---
-    @Query("SELECT * FROM REGISTRO_NEURO WHERE id_registro = :id AND id_usuario = :usuarioId LIMIT 1")
+    @Query("SELECT * FROM REGISTRO_NEURO WHERE eliminado = 0 AND id_registro = :id AND id_usuario = :usuarioId LIMIT 1")
     fun observarRegistroNeuro(id: String, usuarioId: String): Flow<RegistroNeuroEntity?>
 
     @Update
     suspend fun actualizarRegistroNeuro(registro: RegistroNeuroEntity)
 
     // --- CONSULTAS Y ACTUALIZACIÓN ADICCIÓN / CRAVING ---
-    @Query("SELECT * FROM REGISTRO_ADICCION WHERE id_registro = :id AND id_usuario = :usuarioId LIMIT 1")
+    @Query("SELECT * FROM REGISTRO_ADICCION WHERE eliminado = 0 AND id_registro = :id AND id_usuario = :usuarioId LIMIT 1")
     fun observarRegistroAdiccion(id: String, usuarioId: String): Flow<RegistroAdiccionEntity?>
 
     @Update
@@ -172,14 +174,14 @@ interface DailySyncDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertarRegistroNeuro(registro: RegistroNeuroEntity)
 
-    @Query("SELECT * FROM REGISTRO_NEURO ORDER BY fecha_hora DESC")
+    @Query("SELECT * FROM REGISTRO_NEURO WHERE eliminado = 0 ORDER BY fecha_hora DESC")
     fun obtenerRegistrosNeuro(): Flow<List<RegistroNeuroEntity>>
 
     // --- REGISTROS DE ADICCIÓN / CRAVING ---
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertarRegistroAdiccion(registro: RegistroAdiccionEntity)
 
-    @Query("SELECT * FROM REGISTRO_ADICCION ORDER BY fecha_hora DESC")
+    @Query("SELECT * FROM REGISTRO_ADICCION WHERE eliminado = 0 ORDER BY fecha_hora DESC")
     fun obtenerRegistrosAdiccion(): Flow<List<RegistroAdiccionEntity>>
 
     // --- HISTORIAL POR USUARIO ---
@@ -204,7 +206,7 @@ interface DailySyncDao {
 
     @Query("""
     SELECT * FROM REGISTRO_NEURO
-    WHERE id_usuario = :usuarioId
+    WHERE eliminado = 0 AND id_usuario = :usuarioId
     ORDER BY fecha_hora DESC
 """)
     fun observarNeuroPorUsuario(
@@ -213,7 +215,7 @@ interface DailySyncDao {
 
     @Query("""
     SELECT * FROM REGISTRO_ADICCION
-    WHERE id_usuario = :usuarioId
+    WHERE eliminado = 0 AND id_usuario = :usuarioId
     ORDER BY fecha_hora DESC
 """)
     fun observarAdiccionesPorUsuario(
@@ -240,21 +242,68 @@ interface DailySyncDao {
         usuarioId: String
     ): Int
 
-    @Query("""
-    DELETE FROM REGISTRO_NEURO
-    WHERE id_registro = :id AND id_usuario = :usuarioId
-""")
-    suspend fun eliminarNeuroDelUsuario(
-        id: String,
-        usuarioId: String
-    ): Int
+    @Query("SELECT * FROM REGISTRO_NEURO WHERE id_usuario = :usuarioId AND dia_registro = :dia AND eliminado = 0")
+    fun observarNeuroDelDia(usuarioId: String, dia: String): Flow<RegistroNeuroEntity?>
 
-    @Query("""
-    DELETE FROM REGISTRO_ADICCION
-    WHERE id_registro = :id AND id_usuario = :usuarioId
-""")
-    suspend fun eliminarAdiccionDelUsuario(
-        id: String,
-        usuarioId: String
-    ): Int
+    @Query("SELECT * FROM REGISTRO_ADICCION WHERE id_usuario = :usuarioId AND dia_registro = :dia AND eliminado = 0")
+    fun observarAdiccionDelDia(usuarioId: String, dia: String): Flow<RegistroAdiccionEntity?>
+
+    @Query("SELECT * FROM REGISTRO_NEURO WHERE id_usuario = :usuarioId AND dia_registro = :dia")
+    suspend fun buscarNeuroDelDia(usuarioId: String, dia: String): RegistroNeuroEntity?
+
+    @Query("SELECT * FROM REGISTRO_ADICCION WHERE id_usuario = :usuarioId AND dia_registro = :dia")
+    suspend fun buscarAdiccionDelDia(usuarioId: String, dia: String): RegistroAdiccionEntity?
+
+    @Query("SELECT * FROM REGISTRO_NEURO WHERE id_usuario = :usuarioId AND id_registro = :id AND eliminado = 0")
+    suspend fun buscarNeuroActivo(usuarioId: String, id: String): RegistroNeuroEntity?
+
+    @Query("SELECT * FROM REGISTRO_ADICCION WHERE id_usuario = :usuarioId AND id_registro = :id AND eliminado = 0")
+    suspend fun buscarAdiccionActiva(usuarioId: String, id: String): RegistroAdiccionEntity?
+
+    @Upsert
+    suspend fun persistirNeuroDiario(registro: RegistroNeuroEntity)
+
+    @Upsert
+    suspend fun persistirAdiccionDiaria(registro: RegistroAdiccionEntity)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun guardarVersionDiaria(version: RegistroDiarioVersionEntity)
+
+    @Query("""SELECT * FROM REGISTRO_DIARIO_VERSION
+        WHERE id_usuario = :usuarioId AND ambito = :ambito AND dia_registro = :dia
+        ORDER BY modificado_en DESC, id_version DESC LIMIT 1""")
+    suspend fun ultimaVersionDiaria(usuarioId: String, ambito: String, dia: String): RegistroDiarioVersionEntity?
+
+    @Query("""SELECT * FROM REGISTRO_DIARIO_VERSION
+        WHERE id_usuario = :usuarioId AND ambito = :ambito AND dia_registro = :dia
+        ORDER BY modificado_en DESC, id_version DESC""")
+    fun observarVersionesDiarias(usuarioId: String, ambito: String, dia: String): Flow<List<RegistroDiarioVersionEntity>>
+
+    @Query("SELECT * FROM REGISTRO_DIARIO_VERSION WHERE id_usuario = :usuarioId AND enviada = 0 ORDER BY modificado_en, id_version LIMIT 200")
+    suspend fun versionesDiariasPendientes(usuarioId: String): List<RegistroDiarioVersionEntity>
+
+    @Query("""SELECT COUNT(*) FROM REGISTRO_DIARIO_VERSION WHERE id_usuario = :usuarioId AND ambito = :ambito AND dia_registro = :dia""")
+    suspend fun contarVersionesDiarias(usuarioId: String, ambito: String, dia: String): Int
+
+    @Query("SELECT COUNT(*) FROM REGISTRO_DIARIO_VERSION WHERE id_usuario = :usuarioId AND enviada = 0")
+    fun observarVersionesDiariasPendientes(usuarioId: String): Flow<Int>
+
+    @Query("UPDATE REGISTRO_DIARIO_VERSION SET enviada = 1 WHERE id_usuario = :usuarioId AND id_version = :id")
+    suspend fun marcarVersionDiariaEnviada(usuarioId: String, id: String)
+
+    @Transaction
+    suspend fun guardarNeuroDiario(registro: RegistroNeuroEntity, editar: Boolean) =
+        RegistrosDiariosTransacciones.guardarNeuro(this, registro, editar)
+
+    @Transaction
+    suspend fun guardarAdiccionDiaria(registro: RegistroAdiccionEntity, editar: Boolean) =
+        RegistrosDiariosTransacciones.guardarAdiccion(this, registro, editar)
+
+    @Transaction
+    suspend fun eliminarDiario(usuarioId: String, ambito: String, registroId: String) =
+        RegistrosDiariosTransacciones.eliminar(this, usuarioId, ambito, registroId)
+
+    @Transaction
+    suspend fun incorporarVersionesDiarias(usuarioId: String, versiones: List<RegistroDiarioVersion>) =
+        RegistrosDiariosTransacciones.incorporar(this, usuarioId, versiones)
 }

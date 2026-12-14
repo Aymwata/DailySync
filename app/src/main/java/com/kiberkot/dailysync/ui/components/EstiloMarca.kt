@@ -32,7 +32,8 @@ internal fun textoMarca(tamano: Int, peso: FontWeight = FontWeight.Normal) = Tex
 @Composable
 internal fun CabeceraMarca(titulo: String, etiqueta: String, onVolver: () -> Unit,
     @DrawableRes icono: Int, ocupado: Boolean = false, fondoIcono: Color = FondoSuaveMarca,
-    tinteIcono: Color? = Brand.Teal) {
+    tinteIcono: Color? = Brand.Teal, colorEtiqueta: Color = Brand.Teal,
+    tamanoTitulo: Int = 20, tamanoEtiqueta: Int = 12) {
     Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(shape = CircleShape, color = Color.White) {
@@ -41,8 +42,8 @@ internal fun CabeceraMarca(titulo: String, etiqueta: String, onVolver: () -> Uni
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(etiqueta, style = textoMarca(12, FontWeight.Medium), color = Brand.Teal)
-            Text(titulo, style = textoMarca(20, FontWeight.SemiBold), color = Brand.Ink)
+            Text(etiqueta, style = textoMarca(tamanoEtiqueta, FontWeight.Medium), color = colorEtiqueta)
+            Text(titulo, style = textoMarca(tamanoTitulo, FontWeight.SemiBold), color = Brand.Ink)
         }
         Surface(shape = RoundedCornerShape(14.dp), color = fondoIcono) {
             Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
@@ -73,7 +74,8 @@ internal fun PieMarca(contenido: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 internal fun AccionMarca(texto: String, onClick: () -> Unit, modifier: Modifier = Modifier,
-    habilitado: Boolean = true, guardando: Boolean = false, @DrawableRes icono: Int = R.drawable.ic_home_check) {
+    habilitado: Boolean = true, guardando: Boolean = false, @DrawableRes icono: Int = R.drawable.ic_home_check,
+    tamanoTexto: Int = 16) {
     val forma = RoundedCornerShape(18.dp)
     Button(onClick = onClick, enabled = habilitado && !guardando, shape = forma,
         colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent,
@@ -84,6 +86,6 @@ internal fun AccionMarca(texto: String, onClick: () -> Unit, modifier: Modifier 
         if (guardando) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
         else Icon(painterResource(icono), null, Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
-        Text(texto, style = textoMarca(16, FontWeight.SemiBold))
+        Text(texto, style = textoMarca(tamanoTexto, FontWeight.SemiBold))
     }
 }

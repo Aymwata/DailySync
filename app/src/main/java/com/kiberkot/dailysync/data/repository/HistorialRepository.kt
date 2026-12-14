@@ -3,6 +3,7 @@ package com.kiberkot.dailysync.data.repository
 import com.kiberkot.dailysync.data.local.dao.DailySyncDao
 import com.kiberkot.dailysync.model.AmbitoRegistro
 import com.kiberkot.dailysync.model.RegistroHistorial
+import com.kiberkot.dailysync.model.TipoRegistroNeuro
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.Dispatchers
@@ -100,9 +101,9 @@ class HistorialRepository(
                 RegistroHistorial(
                     id = registro.idRegistro,
                     ambito = AmbitoRegistro.NEURODESARROLLO,
-                    titulo = estrategias[registro.idEstrategia]
-                        ?.nombreEstrategia ?: "Neurodesarrollo",
-                    descripcion = registro.contexto,
+                    titulo = TipoRegistroNeuro.desdeClave(registro.tipoRegistro)?.etiqueta ?: "Neurodesarrollo",
+                    descripcion = listOfNotNull(registro.tipoActividad.takeIf { it.isNotBlank() },
+                        estrategias[registro.idEstrategia]?.nombreEstrategia).joinToString(" · "),
                     fechaHora = registro.fechaHora,
                     intensidad = registro.nivelSobrecarga,
                     pendienteSync = registro.pendienteSync,
@@ -128,9 +129,10 @@ class HistorialRepository(
                 RegistroHistorial(
                     id = registro.idRegistro,
                     ambito = AmbitoRegistro.ADICCIONES,
-                    titulo = registro.otraAccion?.takeIf { registro.idAccionProtectora == 5 }
-                        ?: acciones[registro.idAccionProtectora]?.nombreAccion ?: "Registro de impulso",
-                    descripcion = registro.desencadenante,
+                    titulo = if (registro.nivelImpulso == 0 && registro.desencadenante.isBlank()) "Sin impulso"
+                        else registro.otraAccion?.takeIf { registro.idAccionProtectora == 5 }
+                            ?: acciones[registro.idAccionProtectora]?.nombreAccion ?: "Registro de impulso",
+                    descripcion = registro.desencadenante.ifBlank { "Objetivo: ${registro.estadoObjetivo}" },
                     fechaHora = registro.fechaHora,
                     intensidad = registro.nivelImpulso,
                     pendienteSync = registro.pendienteSync,
@@ -152,10 +154,10 @@ class HistorialRepository(
                 dao.eliminarDbtDelUsuario(registro.id, usuarioId)
 
             AmbitoRegistro.NEURODESARROLLO ->
-                dao.eliminarNeuroDelUsuario(registro.id, usuarioId)
+                dao.eliminarDiario(usuarioId, AMBITO_DIARIO_NEURO, registro.id)
 
             AmbitoRegistro.ADICCIONES ->
-                dao.eliminarAdiccionDelUsuario(registro.id, usuarioId)
+                dao.eliminarDiario(usuarioId, AMBITO_DIARIO_ADICCIONES, registro.id)
         }
 
         check(filasEliminadas == 1) {

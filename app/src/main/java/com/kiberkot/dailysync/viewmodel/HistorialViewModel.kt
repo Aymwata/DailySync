@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kiberkot.dailysync.data.local.AppDatabase
 import com.kiberkot.dailysync.data.repository.HistorialRepository
+import com.kiberkot.dailysync.data.repository.RegistrosDiariosRepository
 import com.kiberkot.dailysync.model.AmbitoRegistro
 import com.kiberkot.dailysync.model.RegistroHistorial
 import kotlinx.coroutines.CancellationException
@@ -22,7 +23,9 @@ data class HistorialUiState(
     val error: String? = null,
     val mensaje: String? = null,
     val registroAEliminar: RegistroHistorial? = null,
-    val eliminando: Boolean = false
+    val eliminando: Boolean = false,
+    val sincronizando: Boolean = false,
+    val estadoSincronizacion: String? = null
 ) {
     val registrosVisibles: List<RegistroHistorial>
         get() = registros.filter { registro ->
@@ -38,6 +41,8 @@ class HistorialViewModel(
     private val repository = HistorialRepository(
         AppDatabase.getDatabase(application).dailySyncDao()
     )
+
+    private val diarios = RegistrosDiariosRepository(AppDatabase.getDatabase(application))
 
     private val _uiState = MutableStateFlow(HistorialUiState())
     val uiState = _uiState.asStateFlow()
@@ -73,6 +78,28 @@ class HistorialViewModel(
                         error = "No se pudo cargar el historial."
                     )
                 }
+            }
+        }
+    }
+
+    fun sincronizar() {
+        val usuario = usuarioActual
+        if (usuario.isBlank() || _uiState.value.sincronizando || !RegistrosDiariosRepository.disponible) return
+        _uiState.update { it.copy(sincronizando = true, estadoSincronizacion = null) }
+        viewModelScope.launch {
+            val mensaje = try {
+                diarios.sincronizar(usuario)
+                "Neurodesarrollo y Adicciones se sincronizaron."
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: retrofit2.HttpException) {
+                if (e.code() == 401) "Esta cuenta requiere autorización en el servidor de prueba."
+                else "No se pudo sincronizar. Tus registros siguen en el dispositivo."
+            } catch (_: Exception) {
+                "No se pudo sincronizar. Tus registros siguen en el dispositivo."
+            }
+            if (usuarioActual == usuario) _uiState.update {
+                it.copy(sincronizando = false, estadoSincronizacion = mensaje)
             }
         }
     }
